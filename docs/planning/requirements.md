@@ -2,7 +2,9 @@
 
 ## Goal
 
-Doing small habits at home reliably, from a glass of water to calling a friend, without reaching for the phone. The puck is within reach, shows what is due today, guides you through it and ticks it off.
+[Our mission](../what-is-habitpuck.md) is the goal. In short: tracking comes first, for any habit, whether you want to know it, build it or break it. The puck is within reach, one tap logs it, and the phone stays where it is. Targets and reminders help whoever wants them. Nobody is judged, and all data can leave at any time.
+
+Every requirement below has to pass the [test for every idea](../what-is-habitpuck.md#the-test-for-every-idea).
 
 HabitPuck is for all kinds of habits. It can handle strength training, but it is not a gym companion: no training plans, no progression, no exercise library.
 
@@ -30,7 +32,8 @@ HabitPuck is for all kinds of habits. It can handle strength training, but it is
 | Set | One go, e.g. 15 minutes of reading or a whole interval timer. In the log and in code: `session`. Several sets in a row are called rounds in the interface |
 | Completion | All rounds of a habit on one day, usually just one |
 | Goal | How often in which period, so that something counts as done |
-| Streak | Periods in a row in which the goal was met. Optional |
+| Attempt | A set that did not reach its target, was answered with no, or rounds that are not complete. Always recorded |
+| Habit level | How much of a habit it is, from 0 to 100%: what was done, divided by what was due. For a habit to avoid, how much of the time it went over the limit |
 
 ## Ways to measure
 
@@ -63,21 +66,18 @@ What a habit is about decides icon and colour. How *track*, *target* and *remind
 
 - Days, weeks and months are calendar periods in the user's time zone. A day starts at midnight, a week on Monday.
 - Every set keeps the calendar day on which it was done, even if the time zone changes later.
-- A set only counts if the target was reached. 40 instead of 60 seconds is stored but does not count.
+- A set only counts if the target was reached. 40 instead of 60 seconds is logged as an attempt.
 - Counted numbers do not add up over the day. One entry has to reach the target.
 - A habit to avoid is never open and never done. It only counts how often it happened.
 - After a countdown or an interval timer the puck asks "Did you finish?". Only a yes counts.
 - Started sets expire at midnight.
-- The current period does not break a streak as long as it is not over.
-- What a missed day does to a streak is a setting: pause it or end it. See [E-25](decisions.md#e-25-streaks-are-optional).
-- A changed goal applies from the current period on. Earlier periods count by the old goal.
+- A changed goal applies at once, also to the past. A set that counted stays counted ([E-70](decisions.md#e-70-habit-level-instead-of-streaks)).
 
 ## Tone
 
 Reasons are in the [research repo](https://github.com/habitpuck/research/blob/main/decisions.md).
 
 - A missed goal is shown neutrally or not at all. No red, no "lost", no "failed".
-- Never announce that a streak has ended. The number goes away, a new one appears once it is worth showing.
 - Greet the return after a break, do not mention the break.
 - Nothing wants to be looked after: no inbox, no feed, nothing that piles up. Nobody has to open the web app once the habits are set up.
 - Never how much time is left, neither of a year nor of a life.
@@ -111,9 +111,9 @@ Reasons are in the [research repo](https://github.com/habitpuck/research/blob/ma
 | No. | Requirement | Rank |
 |---|---|---|
 | K-01 | Create, change, sort and archive habits. | Must |
-| K-02 | Per habit, in three tabs from left to right: *track* (domain, kind, name, how it is recorded), *target* (aim, rhythm, amount, rounds, trigger), *remind* (times, words, signals). The name stands above them. In addition pucks and streak setting. Only the first tab has to be filled in, all can be used at any time. | Must |
-| K-03 | In general: language, time zone, streaks (`off`, `pause`, `strict`). Each habit can deviate from the streak setting. | Must |
-| K-04 | The start page is the puck: state of the day, battery, last contact, what it can do. Below are its habits with their state and the streaks where switched on. | Must |
+| K-02 | Per habit, in three tabs from left to right: *track* (domain, kind, name, how it is recorded), *target* (aim, rhythm, amount, rounds, trigger), *remind* (times, words, signals). The name stands above them. In addition its pucks. Only the first tab has to be filled in, all can be used at any time. | Must |
+| K-03 | In general: language and time zone. | Must |
+| K-04 | The start page is the puck: state of the day, battery, last contact, what it can do. Below are its habits, one line each: what is planned, whether there is a reminder, and the habit level of the last 30 days. | Must |
 | K-05 | Sets can be added, changed and deleted in the log. | Must |
 | K-06 | The interface also works on a phone. | Should |
 | K-07 | Habit groups: a target with a pool of actions, any of which fulfils it. | Later |
@@ -121,14 +121,13 @@ Reasons are in the [research repo](https://github.com/habitpuck/research/blob/ma
 | K-09 | A library to pick habits from, by domain and translated. | Should |
 | K-10 | A target can have a trigger: always after, always before, whenever. | Should |
 | K-11 | Every habit can have a reminder, with up to eight times and a sentence of your own. It needs no target. | Should |
-| K-12 | With more than six active habits, a hint suggests starting with fewer. There is no hard limit. | Later, proposed |
 | K-13 | A counted habit can name its unit, e.g. pages or words. Any word is possible. | Must |
 | K-14 | Beeping and vibrating are chosen separately for the reminder and for the end of a countdown or every change of an interval timer. The form shows what the pucks cannot do. | Must |
 | K-15 | Pucks can be renamed, removed and added. Removing keeps habits and log. | Must |
 | K-16 | With several pucks, each habit is on all of them or only on some. | Should |
 | K-17 | An interval timer has steps with a length in minutes, seconds or counts, and a number of rounds. Templates help to start. | Must |
 | K-18 | A target can also be a limit: at most so often per day, week or month, or not at all. | Must |
-| K-19 | Export and import the complete setup: settings, all habits with order and earlier goals, pucks by name, and the log if wanted. | Must |
+| K-19 | Export and import the complete setup: settings, all habits with their order, pucks by name, and the log if wanted. | Must |
 | K-20 | A file from another version can still be read. What is unknown is reported, not refused. | Should |
 | K-21 | A habit can do without a target. Then every time is counted, and it is never open or done. | Must |
 | K-22 | Pages on a puck can be arranged by theme, e.g. body and mind, or do's and don'ts. | Later |
@@ -183,18 +182,21 @@ Views, storage and the rules for numbers: [looking-back.md](looking-back.md).
 |---|---|---|
 | R-01 | The log as a table: sort, filter, correct, add. | Must |
 | R-02 | The log as a calendar: a month with every habit, a year at a glance. | Must |
-| R-03 | A page per habit: share of goals met, amounts over time, time of day, streaks. | Must |
+| R-03 | A page per habit: habit level, amounts over time, time of day. | Must |
 | R-04 | The same per domain and kind. | Must |
 | R-05 | A look at every month, compared with earlier ones. | Must |
-| R-06 | Insights such as best month, longest streak, best weekday and records, as soon as there is enough data. | Must |
+| R-06 | Insights such as best month, best weekday and records, as soon as there is enough data. | Must |
 | R-07 | A review of the finished calendar year to leaf through. Its pages can be saved as pictures. | Must |
 | R-08 | Everything is calculated from the log. A correction changes every view at once. | Must |
 | R-09 | Every set keeps the unit and target it was done with, whatever happens to the habit later. | Must |
 | R-10 | Days off, e.g. holidays or illness, neither count nor break anything. | Should, proposed |
 | R-11 | Habits to avoid have views of their own: days without, longest time without, periods within the limit. | Must |
-| R-12 | Streaks are also told in weeks: so many weeks in a row with at least one time, next to the days in a row. | Should |
 | R-13 | The rhythm you wanted next to the one you have: "every 3 days, really every 4". | Should, proposed |
-| R-14 | Every day is judged by the goal it had then, also in the calendar of a habit. | Must |
+| R-14 | The past is read with the habit as it is today. Former goals are not kept. | Must |
+| R-16 | The habit level from 0 to 100%. Always as a number, never as a grade. Without a target it is the share of days and of weeks. | Must |
+| R-17 | Attempts are called that and never counted as nothing. Per habit, the habit level can show a second number that includes them. | Must |
+| R-18 | The page of a habit shows the last 30, 60 or 90 days or a calendar year, month by month, each with its level. | Must |
+| R-19 | Up to three other habits can be laid over the calendar. A sentence says how often they come together, never why. | Must |
 | R-15 | A tap on a day in a calendar opens it and never changes anything right away. | Must |
 
 ### Outputs
@@ -205,12 +207,11 @@ Views, storage and the rules for numbers: [looking-back.md](looking-back.md).
 | A-02 | MQTT with neutral topics that any program can read. | Must |
 | A-03 | Habits appear in Home Assistant by themselves, without YAML, and show their current state. | Must |
 | A-04 | Every finished set triggers an event for automations. | Must |
-| A-05 | The log is available as CSV and JSON, also for programs such as Grafana. | Should |
+| A-05 | The whole log is available as CSV and JSON at any time, also for programs such as Grafana. | Must |
 | A-06 | There is an example dashboard for Home Assistant to copy. | Should |
 | A-08 | Daily or monthly notes for Obsidian. | Later |
 | A-09 | Minutes and exercise for Apple Health. | Later |
-| A-10 | The fields of CSV and JSON are described in the contract and stay stable. | Should, proposed |
-| A-11 | The log of other trackers can be imported, Loop Habit Tracker first, then a plain table with date and habit. | Should, proposed |
+| A-10 | The fields of CSV and JSON are described in the contract and stay stable. | Must |
 
 ### Design
 
@@ -282,7 +283,12 @@ Several pucks work. Several users are not being built, but considered in data mo
 
 ## Not planned
 
-- cloud, comparison with other people
+Why: [that is a different product](../what-is-habitpuck.md#that-is-a-different-product).
+
+- cloud, accounts, subscriptions, comparison with other people
+- the import of logs from other trackers, and any way for other systems to tick something off
+- advice nobody asked for, such as a hint about too many habits
+- tasks, notes and appointments
 - a phone app that replaces the puck. The phone may stand in for one, see [E-55](decisions.md#e-55-the-phone-as-a-puck)
 - training plans, points, badges, leaderboards, penalties
 - a claim that the puck recognises exercises by itself

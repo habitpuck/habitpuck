@@ -84,7 +84,7 @@ Every domain has an "Other", so nobody has to leave the right one because of a m
 
 **"Every few days" counts from the last time**, not from a fixed calendar. Whoever waters the plants a day late does not have to water them again two days later. The other rhythms follow the calendar.
 
-**Amount:** a number or a length is optional as well. With one, less does not count. Without one, whatever you enter or measure counts.
+**Amount:** a number or a length is optional as well. With one, less is an attempt. Without one, whatever you enter or measure counts.
 
 | Trigger | Example | What the puck does with it |
 |---|---|---|

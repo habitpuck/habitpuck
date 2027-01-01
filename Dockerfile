@@ -9,7 +9,7 @@ RUN npm run build
 # No RUN below this line, then the image for ARM needs no ARM computer.
 FROM node:24-alpine
 LABEL org.opencontainers.image.title="HabitPuck" \
-  org.opencontainers.image.description="A small round habit tracker for your home" \
+  org.opencontainers.image.description="A simple but powerful habit tracker for your home" \
   org.opencontainers.image.url="https://www.habitpuck.de" \
   org.opencontainers.image.source="https://github.com/habitpuck/habitpuck" \
   org.opencontainers.image.licenses="EUPL-1.2"

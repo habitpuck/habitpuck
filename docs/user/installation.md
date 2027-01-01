@@ -1,7 +1,5 @@
 # Install
 
-> Draft, applies from M1.
-
 HabitPuck is one container with one folder for your data. The image is ready-made, for 64-bit computers with an Intel, AMD or ARM processor. A Raspberry Pi 4, a NAS or an old laptop is enough.
 
 Step by step, also for Synology and Unraid: [habitpuck.de/get-started.html](https://www.habitpuck.de/get-started.html). In short, on any computer with Docker:
@@ -57,7 +55,9 @@ There are two ways to back up:
 
 **Import a setup** in the settings reads such a file. What is in it wins, other habits go to the archive, and nothing is ever deleted from your log. Pucks have to be connected again afterwards, because the file holds no keys.
 
-To update, run `docker compose pull && docker compose up -d`. The database adapts by itself. If you would rather decide yourself when something changes, write a version such as `:0.1.0` instead of `:latest` into `compose.yaml`.
+To update, run `docker compose pull && docker compose up -d`. The database adapts by itself. If you would rather decide yourself when something changes, write a version such as `:0.1.1` instead of `:latest` into `compose.yaml`.
+
+**There is no way back:** an older version cannot read the database of a newer one. If you might want to return, copy the folder before you update.
 
 ## From the source
 

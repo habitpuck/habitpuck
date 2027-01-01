@@ -1,10 +1,10 @@
 # AGENTS.md
 
-HabitPuck is a small round habit tracker for the home: an ESP32 device with a touchscreen (the puck) and a web app in a single Docker container, where you set up pucks and their habits, which stores the history and shows what became of it. Other programs such as Home Assistant can read along.
+HabitPuck is a simple but powerful habit tracker for the home: a device with a touchscreen (the puck, on ESP32 boards first) and a web app in a single Docker container, where you set up pucks and their habits, which stores the history and shows what became of it. Other programs such as Home Assistant can read along.
 
 **The [mission](docs/what-is-habitpuck.md) stands above everything in this repo.** Tracking comes first, nobody is judged, and all data gets out. The maintainer wrote its core, so do not change it unless he asks for it. An idea that fails its [test](docs/what-is-habitpuck.md#the-test-for-every-idea) is not built, and neither is a compromise of it.
 
-**Status:** First prototype. Web app, sync, reminders and the virtual puck work. Firmware for the real device, MQTT and setup over USB are missing. See the [roadmap](docs/planning/roadmap.md).
+**Status:** First versions are out. Web app, sync, reminders, the virtual puck and looking back on a single habit work. Firmware for the real device, MQTT and setup over USB are missing. See the [roadmap](docs/planning/roadmap.md).
 
 ## Where things are
 
@@ -99,6 +99,6 @@ Report anything that can only be checked on the real device (sleep, wake-up, bat
 | Add to the library | see [library/README.md](library/README.md) |
 | Regenerate colours, icons, fonts | `cd design && npm ci && npm run build`, then rebuild the simulator |
 | Start the container | `docker compose up -d --build` |
-| Publish a release, only if the maintainer asked for it | `git tag v0.1.0 && git push origin v0.1.0` on GitHub, see [architecture.md](docs/planning/architecture.md#docker-and-operation) |
+| Publish a release, only if the maintainer asked for it | `git tag v1.2.3 && git push origin v1.2.3`, once `main` is pushed, see [architecture.md](docs/planning/architecture.md#docker-and-operation) |
 
 `web/ui/generated/`, `firmware/core/generated/`, `firmware/ui/generated/` and `web/ui/public/sim/` are generated but checked in, so working on the web app needs neither Emscripten nor the design tools. After changes to `firmware/core`, `firmware/ui`, `design` or `locales`, commit the regenerated files together with them.

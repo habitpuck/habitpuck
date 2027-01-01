@@ -1,6 +1,6 @@
 # First steps
 
-> Draft. The virtual puck works, connecting a real one follows with M5.
+> The virtual puck works. Connecting a real one follows with M5.
 
 ## 1. Set up your first puck
 

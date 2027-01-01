@@ -4,7 +4,7 @@
 
 Home Assistant is one way to use your data. Other programs can read the same data over MQTT or as [CSV and JSON](your-data.md).
 
-HabitPuck shows you today and, from M3, the past as well. Home Assistant shows them next to your other devices and can remind you on your phone, while the puck [reminds you by itself](using-the-puck.md#reminders). For looking back over a long time, use HabitPuck itself. There, every day is right.
+HabitPuck shows you today and the past. Home Assistant shows them next to your other devices and can remind you on your phone, while the puck [reminds you by itself](using-the-puck.md#reminders). For looking back over a long time, use HabitPuck itself. There, every day is right.
 
 ## Connect
 

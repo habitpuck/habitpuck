@@ -1,6 +1,6 @@
 # Looking back
 
-How finished habits are stored, and what the web app will make of them. Decided in [E-48](decisions.md#e-48-the-log-is-a-database-and-the-web-app-evaluates-it), built in [M3](roadmap.md#m3-looking-back). So far only the storage, a simple list and a [year to try it with](#a-year-to-try-it-with) exist.
+How finished habits are stored, and what the web app will make of them. Decided in [E-48](decisions.md#e-48-the-log-is-a-database-and-the-web-app-evaluates-it), built in [M3](roadmap.md#m3-looking-back). The storage, a simple list, the page of a habit and a [year to try it with](#a-year-to-try-it-with) exist. Everything else in the [table of views](#what-the-web-app-shows) is still to come.
 
 ## How it is stored
 

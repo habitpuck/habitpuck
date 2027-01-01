@@ -84,7 +84,7 @@ curl https://habitpuck.example.org/api/state
 | `today` | the current day in your time zone |
 | `habits` | every habit with its settings |
 | `progress` | for each habit: `completions` in the current period, `lastCompleted` |
-| `levels` | for each habit the [habit level](getting-started.md#3-how-is-it-going) of the last 30 days: `percent`, `withAttempts`, and how many `periods` went into it, `full` ones among them |
+| `levels` | for each habit the [habit level](getting-started.md#3-how-is-it-going) of the last 30 days: `percent`, `withAttempts`, how many `periods` went into it, `full` ones among them, and the day of the `first` entry |
 | `pucks` | for each puck: name, `battery` in percent, `lastSync` |
 | `server` | mode and settings |
 

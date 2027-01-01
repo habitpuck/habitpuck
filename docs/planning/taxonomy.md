@@ -1,11 +1,11 @@
 # Taxonomy of habits
 
-A habit has three aspects: **track, target, remind**. They are the three tabs of the form and the three columns of the list. Decided in [E-57](decisions.md#e-57-track-target-remind).
+A habit has three aspects: **track, target, remind**. They are the three tabs of the form, and the list says them in one line. Decided in [E-57](decisions.md#e-57-track-target-remind).
 
 | Aspect | Question | Fields |
 |---|---|---|
 | **Track** | What do you want to track, and how? | domain, `kind`, name, `mode`, `unit`, `interval`, `endSignals`, `stopOnMotion` |
-| **Target**, optional | What is your plan: how often, how much, and tied to what? | `goal`, `target`, `sets`, `trigger` |
+| **Target**, optional | What is your plan: how often, how much, and tied to what? | `goal`, `target`, `sets`, `trigger`, `attempts` |
 | **Remind**, optional | Should the puck remind you: when, and with which words? | `reminder` |
 
 The aspects never depend on each other. Reading can be time or a number of pages, daily, twice a week or without any target. Nothing in the software may assume that, say, everything social is weekly.

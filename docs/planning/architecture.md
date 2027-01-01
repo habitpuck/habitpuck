@@ -125,9 +125,11 @@ No login. The web app is meant for the home network or a VPN and must not be ope
 
 `compose.yaml` runs the ready-made image, so this one file is all that somebody has to download. In a clone, Docker also reads `compose.override.yaml`, which builds the image from the source instead. Unraid does not use compose files, it has a template of its own: [`unraid/habitpuck.xml`](../../unraid/habitpuck.xml).
 
-**Releases.** GitHub builds the image and serves it at `ghcr.io/habitpuck/habitpuck` ([E-65](decisions.md#e-65-github-builds-and-serves-the-image)). Pushing a tag such as `v0.1.0` starts [`release.yml`](../../.github/workflows/release.yml): first every check, then one image for Intel, AMD and ARM, published as `0.1.0` and as `latest`. Nothing else publishes anything.
+**Releases.** GitHub builds the image and serves it at `ghcr.io/habitpuck/habitpuck` ([E-65](decisions.md#e-65-github-builds-and-serves-the-image)). Pushing a tag such as `v1.2.3` starts [`release.yml`](../../.github/workflows/release.yml): first every check, then one image for Intel, AMD and ARM, published as `1.2.3` and as `latest`. Nothing else publishes anything.
 
-After the very first release, the maintainer has to make the image public once: in the organization under **Packages → habitpuck → Package settings → Change visibility**. New images start out private.
+The image is public, so nobody needs an account to download it. A new image under another name would start out private. The maintainer can change that in the organization under **Packages → (name) → Package settings → Change visibility**.
+
+**No way back.** A new version may change the database, and an older one cannot read it afterwards.
 
 `scripts/update.sh` is for a server that builds from the source. It runs on the Docker host, by hand at first, later from cron:
 
@@ -157,8 +159,8 @@ The core only says "set finished" and whether the user wants sound and vibration
 ```text
  Wheel ──► Ready? ──Go!──► Running ──► Did you finish? ──► Result ──► Wheel
                               │                               │
-                              └─ stopped early: stored,       └─ undo
-                                 does not count
+                              └─ stopped early:               └─ undo
+                                 an attempt
 ```
 
 - `check` goes straight to the result, `count` asks for the number first. After five seconds a result that counts makes room for the wheel again.
@@ -245,7 +247,7 @@ For the server nothing changes. The puck still says hello, only that the browser
 
 ### Looking back
 
-The statistics are plain functions over rows of the log, so they belong into `shared/`: the browser uses them for its pages, the server for outputs, both get the same numbers. The log can already be asked for by period, with `GET /api/sessions?from=…&to=…`. Speed is no worry: with 15 sets a day for ten years, the state of today takes about 0.1 s to calculate.
+The habit level shows the way: a plain function over rows of the log in `shared/`, used by the browser for its pages and by the server for the list and for outputs, so both get the same number. What else is to come, such as the months of all habits, belongs there as well. The log can be asked for by period, with `GET /api/sessions?from=…&to=…`. Speed is no worry: with 15 sets a day for ten years, the state of today takes about 0.1 s to calculate.
 
 ### Outputs
 
@@ -267,8 +269,8 @@ Their settings come with them: `HP_MQTT_ENABLED` (`false`), `HP_MQTT_URL` (e.g. 
 The split into `core`, `ui` and `boards` holds. Three things are missing before the first real device:
 
 - **Setting the clock.** The core has to pass `serverTime` on, and `Hal` needs a function for it. If a puck has no valid time, e.g. after an empty battery, it records the distance to the next sync and works out the time then. If that does not survive a power-off either, the time of the sync counts.
-- **A second size.** Fonts and icons for 360 pixels, and a virtual puck that can take that size. Then the screens of two of three boards can be judged without a device.
-- **Version numbers.** The firmware says 0.1.0 forever. Web app, firmware and setup file need one common number.
+- **A second size.** Fonts and icons for 360 pixels, and a virtual puck that can take that size. Then the screens of all four boards can be judged without a device.
+- **Version numbers.** The firmware says 0.1.0 forever, and the web app does not say its version at all. Web app, firmware and setup file need one common number.
 
 ### The phone as a puck
 

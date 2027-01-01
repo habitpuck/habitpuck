@@ -4,7 +4,7 @@
 
 ```text
 web/
-├── shared/        rules for both sides: days, progress, interval timers, the shape of a habit
+├── shared/        rules for both sides: days, progress, habit level, interval timers, the shape of a habit
 ├── server/        HTTP server, device API, SQLite. TypeScript, runs without a build step
 ├── tests/         tests for server, contract and the logic of the interface
 └── ui/
@@ -20,9 +20,9 @@ web/
 | Folder | Content |
 |---|---|
 | `pucks/` | setup, the page of a puck, `puck.tsx` with the virtual pucks that slide in from the edge, `virtual.ts` that keeps them apart, `firmware.ts` that runs them |
-| `habits/` | the form with one file per tab (`track-fields.tsx`, `target-fields.tsx`, `remind-fields.tsx`, the name above them is `common/name.tsx`), and everything it has to think about in `habit.ts`, without a browser and therefore easy to test |
+| `habits/` | the form with one file per tab (`track-fields.tsx`, `target-fields.tsx`, `remind-fields.tsx`, the name above them is `common/name.tsx`), the list of a puck and how it is put in order (`habit-list.tsx`, `reorder.ts`), and the page that looks back (`habit-page.tsx`, `months.tsx`). What they have to think about is in `habit.ts`, `look-back.ts` and `order.ts`, without a browser and therefore easy to test |
 | `library/` | habits to pick from, and `share.ts` that reads and writes files |
-| `log/` | looking back, so far a list |
+| `log/` | the log as a list, and the export |
 | `common/` | calls to the server, fields, how a habit reads in words |
 
 What may use what: [architecture.md](../docs/planning/architecture.md#modules).

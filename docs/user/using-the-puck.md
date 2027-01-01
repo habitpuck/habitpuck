@@ -28,7 +28,7 @@ Habits without a target show a number: how often it was today. Habits that are o
 | Intervals | The same, step by step. You see what is on, how long it takes and which round it is. While you breathe in and out, a disc grows and shrinks with you |
 | Stopwatch | Tap **Go!**, and tap the square when you are done. Whatever it records counts |
 
-**"Did you finish?"** The puck asks this when the time is up. Say yes and it counts. Say no and it is only noted in the log. If you do not touch the puck for seven seconds, it takes that as a yes.
+**"Did you finish?"** The puck asks this when the time is up. Say yes and it counts. Say no and it is logged as an attempt. If you do not touch the puck for seven seconds, it takes that as a yes.
 
 **The rim runs out** whenever the puck waits for you. After seven seconds it goes on by itself: a number you entered is saved, and a habit you have not started yet is closed again.
 
@@ -62,7 +62,7 @@ Tap the cross. Your time so far is logged as an attempt. If you stop within the 
 
 ## Tapped by mistake?
 
-Right after a set you have five seconds to undo it. After that, correct it in the browser under **Log**.
+Right after a set you have five seconds to undo it. After that, delete it in the browser under **Log**. Changing an entry or adding one is not possible yet.
 
 ## Missed a day?
 

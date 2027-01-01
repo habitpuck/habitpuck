@@ -33,7 +33,7 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 - [x] The puck as start page, with its habits below (K-04, K-15, N-01)
 - [x] Manage habits, language and time zone (K-01 to K-03, K-23)
 - [x] Export and import of habits, library (K-08, K-09)
-- [x] Form in three tabs: track, target, remind. The list has the same columns (K-02, K-21, G-05)
+- [x] Form in three tabs: track, target, remind. The list says them in one line (K-02, K-21, G-05)
 - [x] Rhythm, trigger, reminder and signal at the end, in core, virtual puck and form (K-10, K-11, K-14, P-04, P-12, P-18)
 - [x] Several pucks, also virtual ones, and habits per puck (K-16, D-05, N-01, S-06)
 - [x] The three ways to use a puck ([E-58](decisions.md#e-58-three-ways-to-use-a-puck-come-first)): a counter for one thing (P-23, P-24), six simple habits, six with targets and reminders
@@ -46,7 +46,7 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 
 ## M3 Looking back
 
-**High priority, next in line.** **Result:** The web app shows what became of your habits: any day, any month, the whole year. Views and rules: [looking-back.md](looking-back.md).
+**High priority, under way.** **Result:** The web app shows what became of your habits: any day, any month, the whole year. Views and rules: [looking-back.md](looking-back.md).
 
 **Groundwork:**
 
@@ -137,7 +137,7 @@ One assistant from the cable to the first habit, see [E-59](decisions.md#e-59-us
 - [x] Workflow that builds the image for Intel, AMD and ARM and serves it on `ghcr.io` ([E-65](decisions.md#e-65-github-builds-and-serves-the-image), B-11)
 - [x] Guide for Docker, Synology and Unraid on the website, template for Unraid (B-12)
 - [x] First release, and the image is [public](architecture.md#docker-and-operation)
-- [ ] `v0.1.1`, once the maintainer has gone through looking back with the demo data
+- [x] `v0.1.1` with habit level, attempts, calendar years and comparing habits
 - [ ] Try the guide on a real Synology and a real Unraid server
 - [x] [Our mission](../what-is-habitpuck.md), and [how to get at your data](../user/your-data.md)
 - [ ] Wherever we present HabitPuck, we say that it is ours

@@ -1,0 +1,15 @@
+{
+  "name": "habitpuck-design",
+  "private": true,
+  "license": "EUPL-1.2",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/unbounded": "^5.0.0",
+    "@fontsource/familjen-grotesk": "^5.0.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "lv_font_conv": "^1.5.3"
+  }
+}

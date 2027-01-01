@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.20)
+project(habitpuck_sim C CXX)
+set(CMAKE_CXX_STANDARD 17)
+include(FetchContent)
+
+# Set LVGL_DIR and JSON_INCLUDE to use local copies instead of downloading.
+if(NOT LVGL_DIR)
+  FetchContent_Declare(lvgl_src GIT_REPOSITORY https://github.com/lvgl/lvgl GIT_TAG v8.3.5 GIT_SHALLOW TRUE SOURCE_SUBDIR none)
+  FetchContent_MakeAvailable(lvgl_src)
+  set(LVGL_DIR ${lvgl_src_SOURCE_DIR})
+endif()
+if(NOT JSON_INCLUDE)
+  FetchContent_Declare(json_src GIT_REPOSITORY https://github.com/nlohmann/json GIT_TAG v3.12.0 GIT_SHALLOW TRUE SOURCE_SUBDIR none)
+  FetchContent_MakeAvailable(json_src)
+  set(JSON_INCLUDE ${json_src_SOURCE_DIR}/include)
+endif()
+
+set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+file(GLOB_RECURSE LVGL_SOURCES ${LVGL_DIR}/src/*.c)
+file(GLOB APP_SOURCES ${FW}/core/*.cpp ${FW}/ui/*.cpp ${FW}/ui/generated/*.c)
+add_executable(puck main.cpp ${APP_SOURCES} ${LVGL_SOURCES})
+target_include_directories(puck PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${LVGL_DIR} ${JSON_INCLUDE})
+target_compile_definitions(puck PRIVATE LV_CONF_INCLUDE_SIMPLE)
+target_compile_options(puck PRIVATE -O2)
+set_target_properties(puck PROPERTIES SUFFIX ".js")
+target_link_options(puck PRIVATE -O2 -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web -sINITIAL_MEMORY=16MB
+  -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,stringToNewUTF8,UTF8ToString -sEXPORTED_FUNCTIONS=_free,_malloc)

@@ -1,0 +1,31 @@
+{
+  "dev": {
+    "ids": "habitpuck_puck_p1",
+    "name": "Puck living room",
+    "mf": "HabitPuck",
+    "mdl": "waveshare-amoled-1.75"
+  },
+  "o": {
+    "name": "habitpuck",
+    "sw": "0.1.0"
+  },
+  "availability_topic": "habitpuck/status",
+  "state_topic": "habitpuck/pucks/p1",
+  "cmps": {
+    "battery": {
+      "p": "sensor",
+      "unique_id": "habitpuck_puck_p1_battery",
+      "value_template": "{{ value_json.battery }}",
+      "device_class": "battery",
+      "unit_of_measurement": "%",
+      "state_class": "measurement"
+    },
+    "last_sync": {
+      "p": "sensor",
+      "name": "Last sync",
+      "unique_id": "habitpuck_puck_p1_last_sync",
+      "value_template": "{{ value_json.lastSync }}",
+      "device_class": "timestamp"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "announceId": "0b8f5a52-7a5e-4c0e-9a51-3f1d2c6b7e10",
+  "code": "4821",
+  "device": {
+    "board": "waveshare-amoled-1.75",
+    "firmware": "0.1.0",
+    "batteryPercent": 82,
+    "capabilities": {
+      "sound": true,
+      "vibration": false,
+      "light": false,
+      "touch": true,
+      "buttons": true,
+      "motion": true,
+      "battery": true,
+      "clock": true,
+      "display": 466
+    }
+  }
+}

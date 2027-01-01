@@ -1,0 +1,56 @@
+{
+  "dev": {
+    "ids": "habitpuck_u1",
+    "name": "HabitPuck",
+    "mf": "HabitPuck"
+  },
+  "o": {
+    "name": "habitpuck",
+    "sw": "0.1.0"
+  },
+  "availability_topic": "habitpuck/status",
+  "cmps": {
+    "stand-on-one-leg_total": {
+      "p": "sensor",
+      "name": "Stand on one leg total",
+      "unique_id": "habitpuck_u1_habit_stand-on-one-leg_total",
+      "state_topic": "habitpuck/u1/habits/stand-on-one-leg",
+      "value_template": "{{ value_json.total }}",
+      "device_class": "duration",
+      "unit_of_measurement": "s",
+      "state_class": "total"
+    },
+    "breathe_total": {
+      "p": "sensor",
+      "name": "Breathe total",
+      "unique_id": "habitpuck_u1_habit_breathe_total",
+      "state_topic": "habitpuck/u1/habits/breathe",
+      "value_template": "{{ value_json.total }}",
+      "device_class": "duration",
+      "unit_of_measurement": "s",
+      "state_class": "total"
+    },
+    "breathe_done": {
+      "p": "binary_sensor",
+      "name": "Breathe done",
+      "unique_id": "habitpuck_u1_habit_breathe_done",
+      "state_topic": "habitpuck/u1/habits/breathe",
+      "value_template": "{{ 'ON' if value_json.done else 'OFF' }}"
+    },
+    "breathe_streak": {
+      "p": "sensor",
+      "name": "Breathe streak",
+      "unique_id": "habitpuck_u1_habit_breathe_streak",
+      "state_topic": "habitpuck/u1/habits/breathe",
+      "value_template": "{{ value_json.streak }}",
+      "state_class": "measurement"
+    },
+    "session": {
+      "p": "event",
+      "name": "Set finished",
+      "unique_id": "habitpuck_u1_session",
+      "state_topic": "habitpuck/u1/event",
+      "event_types": ["completed"]
+    }
+  }
+}

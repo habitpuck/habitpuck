@@ -1,0 +1,725 @@
+openapi: 3.1.0
+info:
+  title: HabitPuck device API
+  version: 1.0.0-draft
+  description: |
+    One call per sync. The puck sends finished sessions and its current config
+    revision. The server answers with what it accepted, current progress and,
+    only if it changed, the new config. The token identifies the puck, and
+    through it the user, so requests carry no user id.
+servers:
+  - url: https://habitpuck.example.org
+security:
+  - deviceToken: []
+paths:
+  /api/device/v1/announce:
+    post:
+      operationId: announce
+      summary: A new puck says hello and waits until someone adds it
+      description: |
+        A puck without a token shows a four-digit code on its display and calls
+        this every few seconds. The web app lists it with the code and what it
+        can do. Once the user adds it, the next answer carries the token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnounceRequest"
+      responses:
+        "200":
+          description: Still waiting, or accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnounceResponse"
+        "400":
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: The server does not take virtual pucks (board `sim`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Too many pucks are waiting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/device/v1/sync:
+    post:
+      operationId: sync
+      summary: Upload finished sessions and fetch config and progress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncRequest"
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResponse"
+        "400":
+          description: Malformed request. The puck keeps its queue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unknown or revoked token. The puck keeps its queue and asks to be set up again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+  schemas:
+    AnnounceRequest:
+      type: object
+      required: [announceId, code, device]
+      properties:
+        announceId:
+          type: string
+          format: uuid
+          description: Created by the puck and kept secret. Only who knows it gets the token.
+        code:
+          type: string
+          pattern: "^[0-9]{4}$"
+          description: Shown on the display, so the user can tell pucks apart
+        device:
+          $ref: "#/components/schemas/DeviceInfo"
+    AnnounceResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [waiting, accepted]
+        token:
+          type: string
+          description: Only with accepted. For all further calls.
+        puckId:
+          type: string
+          description: Only with accepted
+    SyncRequest:
+      type: object
+      required: [device, configRevision, sessions]
+      properties:
+        device:
+          $ref: "#/components/schemas/DeviceStatus"
+        configRevision:
+          type: integer
+          minimum: 0
+          description: Revision stored on the puck, 0 if none
+        sessions:
+          type: array
+          maxItems: 100
+          description: Oldest first. If more are queued, the puck syncs again.
+          items:
+            $ref: "#/components/schemas/Session"
+    DeviceInfo:
+      type: object
+      description: What a puck says about itself once, when it is set up
+      required: [board, firmware, capabilities]
+      properties:
+        board:
+          type: string
+          examples: [waveshare-amoled-1.75, sim]
+        firmware:
+          type: string
+          examples: ["0.1.0"]
+        batteryPercent:
+          $ref: "#/components/schemas/BatteryPercent"
+        capabilities:
+          $ref: "#/components/schemas/Capabilities"
+    DeviceStatus:
+      type: object
+      description: What may have changed since the last sync
+      required: [firmware]
+      properties:
+        firmware:
+          type: string
+          examples: ["0.1.0"]
+        batteryPercent:
+          $ref: "#/components/schemas/BatteryPercent"
+        capabilities:
+          description: |
+            Only after an update, because new firmware may use more of the board.
+            Otherwise the server remembers them from the setup.
+          $ref: "#/components/schemas/Capabilities"
+    BatteryPercent:
+      type: [integer, "null"]
+      minimum: 0
+      maximum: 100
+      description: Null if the puck has no battery or cannot measure it
+    Capabilities:
+      type: object
+      description: |
+        What the puck found when it checked itself during setup. These are facts,
+        not settings. Whether a habit uses sound or vibration is part of the habit.
+      required: [sound, vibration, light, touch, buttons, motion, battery, clock, display]
+      properties:
+        sound: { type: boolean }
+        vibration: { type: boolean }
+        light: { type: boolean, description: Lights besides the display. Part of every visual signal }
+        touch: { type: boolean }
+        buttons: { type: boolean, description: "Buttons or a knob, enough to do everything without touch" }
+        motion: { type: boolean, description: Notices being moved }
+        battery: { type: boolean }
+        clock: { type: boolean, description: Keeps the time while asleep, so reminders are punctual }
+        display: { type: integer, minimum: 1, description: Diameter in pixels }
+    Session:
+      type: object
+      description: One finished set. Sent again until the server lists its id as accepted or rejected.
+      required: [id, habitId, finishedAt, value, target, endedBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Created on the puck. The server ignores ids it already has.
+        habitId:
+          $ref: "#/components/schemas/Slug"
+        finishedAt:
+          type: string
+          format: date-time
+          description: With UTC offset
+        value:
+          type: integer
+          minimum: 1
+          description: Seconds for countdown, stopwatch and interval, the number for count, 1 for check and motion
+        target:
+          type: [integer, "null"]
+          minimum: 1
+          description: |
+            Target that applied when the set was done, for interval the length of
+            the whole timer. Null for check, motion and stopwatch, which have none, and for
+            count without one. The set counts only if value >= target. Sets that miss it are stored, but do
+            not count.
+        finished:
+          type: boolean
+          default: true
+          description: |
+            The answer to "Did you finish?", which the puck asks once a countdown
+            or an interval timer has run out. A set answered with no is stored,
+            but does not count. Until the user has answered, the puck keeps it.
+        endedBy:
+          type: string
+          enum: [target, user, motion]
+        mode:
+          $ref: "#/components/schemas/Mode"
+        unit:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 20
+          description: |
+            Together with mode it says what value means, and it stays that way: if
+            the user counts words instead of pages one day, old sets remain pages.
+            If both are missing, the server takes them from the habit.
+    SyncResponse:
+      type: object
+      required: [serverTime, acceptedSessionIds, rejectedSessions, config, progress]
+      properties:
+        serverTime:
+          type: string
+          format: date-time
+        acceptedSessionIds:
+          type: array
+          description: Stored now or earlier. The puck removes them from its queue.
+          items:
+            type: string
+            format: uuid
+        rejectedSessions:
+          type: array
+          description: Can never be stored. The puck removes them from its queue, too.
+          items:
+            type: object
+            required: [id, reason]
+            properties:
+              id:
+                type: string
+                format: uuid
+              reason:
+                type: string
+                enum: [unknown_habit, invalid]
+        config:
+          description: Null if the puck already has the current revision
+          oneOf:
+            - $ref: "#/components/schemas/DeviceConfig"
+            - type: "null"
+        progress:
+          type: array
+          description: One entry per active habit, from all pucks of the user
+          items:
+            $ref: "#/components/schemas/ProgressItem"
+    ProgressItem:
+      type: object
+      description: |
+        The puck adds its own queued sessions on top. Offline, it starts again
+        at zero when periodStart or date is no longer current.
+      required: [id, date, periodStart, completions, setsToday, streak, lastCompleted]
+      properties:
+        id:
+          $ref: "#/components/schemas/Slug"
+        date:
+          type: string
+          format: date
+          description: Calendar day this entry was computed for
+        periodStart:
+          type: string
+          format: date
+          description: First day of the current day, week or month. Equals date if there is no goal or it counts from the last time.
+        completions:
+          type: integer
+          minimum: 0
+          description: Completions in the current period, compared with goal.times
+        setsToday:
+          type: integer
+          minimum: 0
+          description: Sets done today that do not add up to a completion yet
+        streak:
+          type: integer
+          minimum: 0
+          description: |
+            Periods in a row in which the goal was met, 0 if there is no goal. With
+            atMost: finished periods in a row that stayed within it.
+        lastCompleted:
+          type: [string, "null"]
+          format: date
+          description: Day of the last completion, null if there is none
+    DeviceConfig:
+      type: object
+      required: [revision, language, posixTimezone, habits]
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+        language:
+          type: string
+          description: Code of a file in locales/. A puck that lacks it shows English.
+          examples: ["en"]
+        posixTimezone:
+          type: string
+          description: ESP-IDF needs the POSIX form, not the IANA name
+          examples: ["CET-1CEST,M3.5.0,M10.5.0/3"]
+        habits:
+          type: array
+          maxItems: 50
+          description: In display order, without archived habits and those that belong on other pucks
+          items:
+            $ref: "#/components/schemas/Habit"
+    Slug:
+      type: string
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+      maxLength: 40
+      description: Created once from the name, unique per user, never changed on rename
+    Goal:
+      type: object
+      description: |
+        When a habit counts as done, e.g. 3 times per day. With atMost
+        it is the other way round: how often something may happen, e.g. twice a
+        month. That makes it a habit to avoid.
+      required: [times, period]
+      properties:
+        times:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: 0 only with atMost, that means never
+        atMost:
+          const: true
+          description: |
+            A set then records that it has happened, and completions counts how
+            often. It is never open or done, and it is no part of the day's progress.
+        period:
+          type: string
+          enum: [day, week, month]
+          description: Calendar periods in the user's time zone. Weeks start on Monday.
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: Only with period day. ISO weekdays, 1 is Monday. Missing means every day.
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        every:
+          type: integer
+          minimum: 2
+          maximum: 90
+          description: |
+            Only with once a day and without days. Due again this many days after
+            the last completion, e.g. 3 for every third day. A late completion
+            moves the next one, it is not a fixed calendar.
+      allOf:
+        - if:
+            required: [days]
+          then:
+            properties:
+              period: { const: day }
+        - if:
+            required: [every]
+          then:
+            properties:
+              period: { const: day }
+              times: { const: 1 }
+              days: false
+        - if:
+            required: [atMost]
+          then:
+            properties:
+              days: false
+              every: false
+          else:
+            properties:
+              times: { minimum: 1 }
+    HabitDefinition:
+      type: object
+      description: |
+        Everything that describes a habit, without ids or personal data, in three
+        parts. Only the first one is needed, the others may be empty.
+
+        Track, what is recorded: name, kind, mode, unit, interval, stopOnMotion, endSignals
+        Target, what you aim for: goal, target, sets, trigger
+        Remind, how the puck helps: reminder
+      required: [name, kind, goal, trigger, reminder, mode, target, unit, interval, sets, endSignals, stopOnMotion]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        kind:
+          type: string
+          enum:
+            [
+              move,
+              strength,
+              mobility,
+              stretch,
+              health,
+              nourish,
+              rest,
+              otherBody,
+              learn,
+              focus,
+              otherMind,
+              mindful,
+              reflect,
+              gratitude,
+              otherEmotion,
+              contact,
+              together,
+              kindness,
+              otherSocial,
+              home,
+              organise,
+              otherPractical,
+              music,
+              write,
+              make,
+              otherCreative,
+              other,
+            ]
+          description: |
+            What the habit is about, exactly one. Decides the icon and, through its domain, the colour.
+            The domain is not stored, it follows from the kind. Every domain has an "other" of its own. See docs/planning/taxonomy.md.
+        mode:
+          $ref: "#/components/schemas/Mode"
+        target:
+          type: [integer, "null"]
+          minimum: 1
+          description: Seconds for countdown, the number for count. Null for the others, and for count if any number will do.
+        unit:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 20
+          description: What is being counted, e.g. words. Only with count, null means "times".
+        interval:
+          description: Only with interval, null otherwise
+          oneOf:
+            - $ref: "#/components/schemas/IntervalPlan"
+            - type: "null"
+        sets:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: Sets on the same calendar day that make one completion
+        goal:
+          description: |
+            Null if there is no target: every time is counted, nothing is ever open or done.
+          oneOf:
+            - $ref: "#/components/schemas/Goal"
+            - type: "null"
+        stopOnMotion:
+          type: boolean
+          description: |
+            Only with countdown and stopwatch. Being moved ends the time, e.g. when
+            the user lets go.
+        endSignals:
+          type: array
+          uniqueItems: true
+          description: |
+            What the puck does besides its display when a countdown is over, and
+            at every change of an interval timer. Empty for the others, there the
+            user ends the set and needs no signal. A puck uses what it is
+            capable of and never replaces one signal by another.
+          items:
+            $ref: "#/components/schemas/Signal"
+        trigger:
+          description: What starts the habit. Null if nothing in particular.
+          oneOf:
+            - $ref: "#/components/schemas/Trigger"
+            - type: "null"
+        reminder:
+          description: Null for none
+          oneOf:
+            - $ref: "#/components/schemas/Reminder"
+            - type: "null"
+      allOf:
+        - if:
+            properties:
+              goal: { type: object, required: [atMost] }
+          then:
+            description: A habit to avoid. All there is to say is that it happened.
+            properties:
+              mode: { enum: [check, motion] }
+              sets: { const: 1 }
+              trigger: { type: "null" }
+        - if:
+            properties:
+              mode: { const: countdown }
+          then:
+            properties:
+              target: { type: integer }
+        - if:
+            properties:
+              mode: { enum: [check, stopwatch, interval, motion] }
+          then:
+            properties:
+              target: { type: "null" }
+        - if:
+            properties:
+              mode: { enum: [check, count, interval, motion] }
+          then:
+            properties:
+              stopOnMotion: { const: false }
+        - if:
+            properties:
+              mode: { const: interval }
+          then:
+            properties:
+              interval: { type: object }
+          else:
+            properties:
+              interval: { type: "null" }
+    Mode:
+      type: string
+      enum: [check, countdown, stopwatch, count, interval, motion]
+      description: |
+        check: done or not done
+        countdown: a time you have set yourself, runs down to zero, e.g. read for 15 min
+        stopwatch: no target, records how long it was, e.g. a walk
+        count: the user confirms a number, e.g. 20 pages, or any number without a target
+        interval: several times in a row, e.g. 20 min of work and a 5 min break
+        motion: like check, but every movement of the puck counts once by itself, e.g. on
+        the door of a fridge. A tap counts as well.
+    IntervalPlan:
+      type: object
+      description: |
+        Steps that follow each other without a pause, repeated a number of times.
+        A break at the very end is left out, because there is nothing left to
+        rest for.
+      required: [unit, rounds, steps]
+      properties:
+        unit:
+          type: string
+          enum: [seconds, minutes, counts]
+          description: |
+            How the lengths of the steps are meant. One count takes a second. The
+            puck counts it up like a breathing exercise, 1, 2, 3, 4, instead of down.
+        rounds:
+          type: integer
+          minimum: 1
+          maximum: 99
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 8
+          contains:
+            properties:
+              type: { enum: [work, in, hold, out] }
+          items:
+            $ref: "#/components/schemas/IntervalStep"
+    IntervalStep:
+      type: object
+      required: [type, name, length]
+      properties:
+        type:
+          type: string
+          enum: [work, rest, in, hold, out]
+          description: Work and break, or breathe in, hold and breathe out. Decides what the puck shows.
+        name:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 20
+          description: Shown instead of the type, e.g. "Squats"
+        length:
+          type: integer
+          minimum: 1
+          maximum: 3600
+          description: In the unit of the plan
+    Signal:
+      type: string
+      enum: [sound, vibration]
+    Trigger:
+      type: object
+      description: Something that happens anyway, e.g. after breakfast
+      required: [type, text]
+      properties:
+        type: { type: string, enum: [whenever, after, before] }
+        text: { type: string, minLength: 1, maxLength: 40 }
+        habitId:
+          $ref: "#/components/schemas/Slug"
+          description: |
+            Set if the cue is another habit. After finishing that one, the puck
+            offers this one next. Not part of shared files.
+    Reminder:
+      type: object
+      description: |
+        The puck reminds at each of the times and, if nothing happens, 45 and 90
+        minutes later, but never past the next time. Only while there is something
+        to do: the habit is open, or, without a target, it has not been done yet. The second time of the day only counts as missed if the
+        habit was done less than twice, and so on. With atMost it is a note, shown
+        once at each time. Works offline. The display and any lights always take part.
+      required: [times, text, signals]
+      properties:
+        times:
+          type: array
+          minItems: 1
+          maxItems: 8
+          uniqueItems: true
+          description: Local times in the user's time zone, earliest first
+          items: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", examples: ["17:00"] }
+        text:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 60
+          description: What the puck says, in the words of the user. Null for the name of the habit.
+          examples: ["Time for a stretch!"]
+        signals:
+          type: array
+          uniqueItems: true
+          description: On top of the visual reminder. Empty means visual only.
+          items:
+            $ref: "#/components/schemas/Signal"
+    Habit:
+      allOf:
+        - $ref: "#/components/schemas/HabitDefinition"
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: "#/components/schemas/Slug"
+    HabitFile:
+      type: object
+      description: |
+        File for sharing one or more habits. Not part of the device API. Readers
+        accept kinds they do not know and treat them as other.
+      required: [format, version, habits]
+      properties:
+        format:
+          const: habitpuck/habits
+        version:
+          const: 1
+        habits:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/HabitDefinition"
+    SetupFile:
+      type: object
+      description: |
+        Everything that somebody has set up, as a backup or for moving. Not part
+        of the device API. Importing it replaces the settings and the habits in it. Other habits go to the archive, and no entry of the log is ever
+        deleted. Tokens are not in there, so pucks have to be connected again.
+      required: [format, version, settings, pucks, habits, goals]
+      properties:
+        format: { const: habitpuck/setup }
+        version: { const: 1 }
+        settings:
+          type: object
+          required: [language, timezone]
+          properties:
+            language: { type: string, examples: ["en"] }
+            timezone: { type: string, description: IANA name, examples: ["Europe/Berlin"] }
+        pucks:
+          type: array
+          items:
+            type: object
+            required: [id, name, board, capabilities]
+            properties:
+              id: { type: string }
+              name: { type: string, minLength: 1, maxLength: 40 }
+              board: { type: string }
+              capabilities:
+                $ref: "#/components/schemas/Capabilities"
+        habits:
+          type: array
+          description: In display order, archived ones too
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Habit"
+              - type: object
+                required: [pucks]
+                properties:
+                  archived: { type: boolean }
+                  pucks:
+                    type: [array, "null"]
+                    description: Ids of the pucks that show it, null for all of them
+                    items: { type: string }
+        goals:
+          type: array
+          description: Every goal a habit has ever had. Old entries of the log are judged by the goal of their time.
+          items:
+            type: object
+            required: [id, from, sets, goal]
+            properties:
+              id:
+                $ref: "#/components/schemas/Slug"
+              from: { type: string, format: date }
+              sets: { type: integer, minimum: 1, maximum: 20 }
+              goal:
+                oneOf:
+                  - $ref: "#/components/schemas/Goal"
+                  - type: "null"
+        sessions:
+          type: array
+          description: The log, if wanted
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Session"
+              - type: object
+                required: [puck, mode]
+                properties:
+                  puck: { type: [string, "null"] }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          examples: [invalid_token]

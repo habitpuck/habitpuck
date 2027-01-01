@@ -1,0 +1,42 @@
+{
+  "device": {
+    "firmware": "0.1.0",
+    "batteryPercent": 82
+  },
+  "configRevision": 6,
+  "sessions": [
+    {
+      "id": "5f0c6a1e-3b1d-4c5e-9f57-0a5b8f7d2c11",
+      "habitId": "stand-on-one-leg",
+      "finishedAt": "2027-01-20T07:14:52+01:00",
+      "value": 60,
+      "endedBy": "target",
+      "target": 60,
+      "finished": true,
+      "mode": "countdown",
+      "unit": null
+    },
+    {
+      "id": "a3d9e0b4-7c52-4d0e-8a6b-2f1c9e4b7d22",
+      "habitId": "push-ups",
+      "finishedAt": "2027-01-20T07:21:08+01:00",
+      "value": 10,
+      "endedBy": "user",
+      "target": 10,
+      "finished": true,
+      "mode": "count",
+      "unit": null
+    },
+    {
+      "id": "0c9e6a54-7d0f-4c0b-b0a4-6d1f5a3e8b33",
+      "habitId": "dance-to-a-song",
+      "finishedAt": "2027-01-20T07:21:40+01:00",
+      "value": 180,
+      "endedBy": "target",
+      "target": 180,
+      "finished": false,
+      "mode": "countdown",
+      "unit": null
+    }
+  ]
+}

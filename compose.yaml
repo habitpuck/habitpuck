@@ -1,0 +1,18 @@
+# All you need to run HabitPuck: save this file in a folder of its own, then "docker compose up -d".
+# In a clone of the repo, compose.override.yaml is read as well. It builds the image from the source instead.
+services:
+  habitpuck:
+    image: ghcr.io/habitpuck/habitpuck:latest
+    restart: unless-stopped
+    environment:
+      # Empty means: whatever was chosen in the web app, see habitpuck.ini in the data folder.
+      HP_MODE: ${HP_MODE:-}
+      HP_URL: ${HP_URL:-}
+      HP_SINGLEUSER: ${HP_SINGLEUSER:-}
+      HP_VIRTUAL_PUCKS: ${HP_VIRTUAL_PUCKS:-}
+    ports:
+      - "${HP_DOCKER_PORT:-8080}:8080"
+    volumes:
+      - ${HP_DOCKER_DATA:-./data}:/data
+    security_opt:
+      - no-new-privileges:true

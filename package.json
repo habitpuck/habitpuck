@@ -1,0 +1,24 @@
+{
+  "name": "habitpuck",
+  "private": true,
+  "license": "EUPL-1.2",
+  "description": "Tools for working on HabitPuck: formatting, linting and tests in a browser. The product itself is in web/ and firmware/.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "scripts/check.sh",
+    "lint": "biome check .",
+    "format": "biome check --write . && scripts/format-firmware.sh --write",
+    "e2e": "npm --prefix web run build && playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "clang-format-node": "^4.0.7",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "format": "habitpuck/habits",
+  "version": 1,
+  "habits": [
+    {
+      "name": "Stand on one leg",
+      "kind": "move",
+      "goal": null,
+      "trigger": null,
+      "reminder": null,
+      "mode": "countdown",
+      "target": 60,
+      "unit": null,
+      "interval": null,
+      "sets": 1,
+      "endSignals": ["sound", "vibration"],
+      "stopOnMotion": true
+    },
+    {
+      "name": "Dance to a song",
+      "kind": "move",
+      "goal": {
+        "times": 2,
+        "period": "week"
+      },
+      "trigger": null,
+      "reminder": null,
+      "mode": "countdown",
+      "target": 180,
+      "unit": null,
+      "interval": null,
+      "sets": 1,
+      "endSignals": ["sound", "vibration"],
+      "stopOnMotion": false
+    },
+    {
+      "name": "Fridge door",
+      "kind": "otherBody",
+      "goal": null,
+      "trigger": null,
+      "reminder": null,
+      "mode": "motion",
+      "target": null,
+      "unit": null,
+      "interval": null,
+      "sets": 1,
+      "endSignals": [],
+      "stopOnMotion": false
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+HabitPuck
+Copyright (c) 2026 Stephan Hochhaus <habitpuck@yauh.de>
+
+Licensed under the EUPL
+
+The European Union Public Licence, version 1.2, applies to everything in this
+repository except what is listed below. The full text is in the file LICENSE.
+The licence exists in 23 languages, and all of them have the same legal value:
+https://interoperable-europe.ec.europa.eu/licence/european-union-public-licence-version-12-eupl
+
+
+Name and logo
+
+The name "HabitPuck", the logo and the avatar (design/brand/ and the copy in
+web/ui/generated/logo.svg) are not covered by the licence.
+
+You may
+- pass them on as part of an unchanged copy of HabitPuck,
+- say that your project is based on HabitPuck or works with it.
+
+You may not use them as the name or logo of a changed version, a product or a
+service of your own. If you publish a changed version, give it another name and
+replace the files mentioned above.
+
+
+Work by others
+
+Software and fonts by others that are part of this repository, the container
+image, the simulator or the firmware keep their own licences. They are listed
+in THIRD-PARTY-NOTICES.txt.

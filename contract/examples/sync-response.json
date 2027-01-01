@@ -1,0 +1,347 @@
+{
+  "serverTime": "2027-01-20T07:21:11+01:00",
+  "acceptedSessionIds": [
+    "5f0c6a1e-3b1d-4c5e-9f57-0a5b8f7d2c11",
+    "a3d9e0b4-7c52-4d0e-8a6b-2f1c9e4b7d22",
+    "0c9e6a54-7d0f-4c0b-b0a4-6d1f5a3e8b33"
+  ],
+  "rejectedSessions": [],
+  "config": {
+    "revision": 7,
+    "language": "en",
+    "posixTimezone": "CET-1CEST,M3.5.0,M10.5.0/3",
+    "habits": [
+      {
+        "id": "stand-on-one-leg",
+        "name": "Stand on one leg",
+        "kind": "move",
+        "goal": null,
+        "trigger": null,
+        "reminder": null,
+        "mode": "countdown",
+        "target": 60,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": ["sound", "vibration"],
+        "stopOnMotion": true
+      },
+      {
+        "id": "dance-to-a-song",
+        "name": "Dance to a song",
+        "kind": "move",
+        "goal": {
+          "times": 2,
+          "period": "week"
+        },
+        "trigger": {
+          "type": "whenever",
+          "text": "my favourite song is on"
+        },
+        "reminder": null,
+        "mode": "countdown",
+        "target": 180,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": ["sound", "vibration"],
+        "stopOnMotion": false
+      },
+      {
+        "id": "push-ups",
+        "name": "Push-ups",
+        "kind": "strength",
+        "goal": {
+          "times": 2,
+          "period": "week"
+        },
+        "trigger": null,
+        "reminder": null,
+        "mode": "count",
+        "target": 10,
+        "unit": null,
+        "interval": null,
+        "sets": 3,
+        "endSignals": [],
+        "stopOnMotion": false
+      },
+      {
+        "id": "breathe",
+        "name": "Breathe",
+        "kind": "mindful",
+        "goal": {
+          "times": 3,
+          "period": "day"
+        },
+        "trigger": {
+          "type": "after",
+          "text": "Call a friend",
+          "habitId": "call-a-friend"
+        },
+        "reminder": null,
+        "mode": "countdown",
+        "target": 60,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": ["vibration"],
+        "stopOnMotion": false
+      },
+      {
+        "id": "read",
+        "name": "Read",
+        "kind": "learn",
+        "goal": {
+          "times": 1,
+          "period": "day",
+          "days": [1, 2, 3, 4, 5]
+        },
+        "trigger": null,
+        "reminder": {
+          "times": ["17:00"],
+          "text": "One page is enough to start",
+          "signals": ["sound", "vibration"]
+        },
+        "mode": "countdown",
+        "target": 900,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": ["sound", "vibration"],
+        "stopOnMotion": false
+      },
+      {
+        "id": "call-a-friend",
+        "name": "Call a friend",
+        "kind": "contact",
+        "goal": {
+          "times": 4,
+          "period": "month"
+        },
+        "trigger": null,
+        "reminder": null,
+        "mode": "check",
+        "target": null,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": [],
+        "stopOnMotion": false
+      },
+      {
+        "id": "box-breathing",
+        "name": "Box breathing",
+        "kind": "mindful",
+        "goal": {
+          "times": 1,
+          "period": "day"
+        },
+        "trigger": null,
+        "reminder": null,
+        "mode": "interval",
+        "target": null,
+        "unit": null,
+        "interval": {
+          "unit": "counts",
+          "rounds": 8,
+          "steps": [
+            {
+              "type": "in",
+              "name": null,
+              "length": 4
+            },
+            {
+              "type": "hold",
+              "name": null,
+              "length": 4
+            },
+            {
+              "type": "out",
+              "name": null,
+              "length": 4
+            },
+            {
+              "type": "hold",
+              "name": null,
+              "length": 4
+            }
+          ]
+        },
+        "sets": 1,
+        "endSignals": ["vibration"],
+        "stopOnMotion": false
+      },
+      {
+        "id": "write",
+        "name": "Write",
+        "kind": "write",
+        "goal": {
+          "times": 1,
+          "period": "day"
+        },
+        "trigger": null,
+        "reminder": null,
+        "mode": "count",
+        "target": 1000,
+        "unit": "words",
+        "interval": null,
+        "sets": 1,
+        "endSignals": [],
+        "stopOnMotion": false
+      },
+      {
+        "id": "walk",
+        "name": "Walk",
+        "kind": "move",
+        "goal": {
+          "times": 3,
+          "period": "week"
+        },
+        "trigger": null,
+        "reminder": null,
+        "mode": "stopwatch",
+        "target": null,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": [],
+        "stopOnMotion": false
+      },
+      {
+        "id": "alcohol",
+        "name": "Alcohol",
+        "kind": "nourish",
+        "goal": {
+          "times": 1,
+          "period": "month",
+          "atMost": true
+        },
+        "trigger": null,
+        "reminder": null,
+        "mode": "check",
+        "target": null,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": [],
+        "stopOnMotion": false
+      },
+      {
+        "id": "fridge-door",
+        "name": "Fridge door",
+        "kind": "otherBody",
+        "goal": null,
+        "trigger": null,
+        "reminder": null,
+        "mode": "motion",
+        "target": null,
+        "unit": null,
+        "interval": null,
+        "sets": 1,
+        "endSignals": [],
+        "stopOnMotion": false
+      }
+    ]
+  },
+  "progress": [
+    {
+      "id": "stand-on-one-leg",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-20",
+      "completions": 1,
+      "setsToday": 0,
+      "streak": 0,
+      "lastCompleted": "2027-01-20"
+    },
+    {
+      "id": "dance-to-a-song",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-18",
+      "completions": 0,
+      "setsToday": 0,
+      "streak": 0,
+      "lastCompleted": null
+    },
+    {
+      "id": "push-ups",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-18",
+      "completions": 1,
+      "setsToday": 1,
+      "streak": 2,
+      "lastCompleted": "2027-01-18"
+    },
+    {
+      "id": "breathe",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-20",
+      "completions": 2,
+      "setsToday": 0,
+      "streak": 5,
+      "lastCompleted": "2027-01-20"
+    },
+    {
+      "id": "read",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-20",
+      "completions": 0,
+      "setsToday": 0,
+      "streak": 11,
+      "lastCompleted": "2027-01-19"
+    },
+    {
+      "id": "call-a-friend",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-01",
+      "completions": 2,
+      "setsToday": 0,
+      "streak": 1,
+      "lastCompleted": "2027-01-13"
+    },
+    {
+      "id": "box-breathing",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-20",
+      "completions": 0,
+      "setsToday": 0,
+      "streak": 0,
+      "lastCompleted": null
+    },
+    {
+      "id": "write",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-20",
+      "completions": 0,
+      "setsToday": 0,
+      "streak": 0,
+      "lastCompleted": null
+    },
+    {
+      "id": "walk",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-18",
+      "completions": 0,
+      "setsToday": 0,
+      "streak": 0,
+      "lastCompleted": null
+    },
+    {
+      "id": "alcohol",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-01",
+      "completions": 1,
+      "setsToday": 0,
+      "streak": 3,
+      "lastCompleted": "2027-01-08"
+    },
+    {
+      "id": "fridge-door",
+      "date": "2027-01-20",
+      "periodStart": "2027-01-20",
+      "completions": 4,
+      "setsToday": 0,
+      "streak": 0,
+      "lastCompleted": "2027-01-20"
+    }
+  ]
+}

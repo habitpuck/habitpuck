@@ -2,6 +2,8 @@
 
 HabitPuck is a small round habit tracker for the home: an ESP32 device with a touchscreen (the puck) and a web app in a single Docker container, where you set up pucks and their habits, which stores the history and shows what became of it. Other programs such as Home Assistant can read along.
 
+**The [mission](docs/what-is-habitpuck.md) stands above everything in this repo.** Tracking comes first, nobody is judged, and all data gets out. The maintainer wrote its core, so do not change it unless he asks for it. An idea that fails its [test](docs/what-is-habitpuck.md#the-test-for-every-idea) is not built, and neither is a compromise of it.
+
 **Status:** First prototype. Web app, sync, reminders and the virtual puck work. Firmware for the real device, MQTT and setup over USB are missing. See the [roadmap](docs/planning/roadmap.md).
 
 ## Where things are
@@ -23,21 +25,21 @@ HabitPuck is a small round habit tracker for the home: an ESP32 device with a to
 
 ## Read before you start
 
-- Always: [requirements.md](docs/planning/requirements.md) and the current milestone in the [roadmap](docs/planning/roadmap.md)
+- Always: the [mission](docs/what-is-habitpuck.md), [requirements.md](docs/planning/requirements.md) and the current milestone in the [roadmap](docs/planning/roadmap.md)
 - What describes a habit, colours, examples: [taxonomy.md](docs/planning/taxonomy.md)
 - The log, statistics, year in review: [looking-back.md](docs/planning/looking-back.md)
 - Tests: [testing.md](docs/planning/testing.md)
 - Structure: [architecture.md](docs/planning/architecture.md) and [decisions.md](docs/planning/decisions.md). Only the last section of the first is about plans, everything before it exists
 - Sync, USB or MQTT: [contract/](contract/README.md)
 - Anything touching the device: [hardware.md](docs/planning/hardware.md)
-- Streaks, reminders, wording: [evidence](https://github.com/habitpuck/research/blob/main/evidence.md) and [reasons](https://github.com/habitpuck/research/blob/main/decisions.md) in the research repo
+- Habit level, reminders, wording: [evidence](https://github.com/habitpuck/research/blob/main/evidence.md) and [reasons](https://github.com/habitpuck/research/blob/main/decisions.md) in the research repo
 
 ## Fixed rules
 
 1. **One container.** The web app runs in exactly one Docker container with one volume. No second database, no worker, no bundled MQTT broker.
 2. **Data flows one way.** Configuration only goes from server to puck, finished sets only from puck to server. The puck never changes habits.
 3. **The puck works offline.** No screen may wait for Wi-Fi or server. Sets are stored locally first, then sent.
-4. **We own the raw log.** Every set is in the container's SQLite file. Home Assistant and others get a copy and are never the source.
+4. **We own the raw log.** Every set is in the container's SQLite file. Home Assistant and others get a copy and are never the source. Data flows out, never in: no import from other trackers, and no other program can tick something off. Only a puck and the web app write to the log.
 5. **The web app has two jobs:** managing pucks and their habits, and looking back. The page of a puck stays about today. Everything about the past is calculated from the log, there are no stored totals. Rules for charts and numbers: [looking-back.md](docs/planning/looking-back.md#rules-for-numbers).
 6. **Outputs are modules.** Each can be switched off, and everything else runs without it. Only the Home Assistant module knows about Home Assistant.
 7. **Device code stays in `firmware/boards/`.** `core/` and `ui/` include neither ESP-IDF nor board libraries.
@@ -62,7 +64,7 @@ HabitPuck is a small round habit tracker for the home: an ESP32 device with a to
 
 ## How to work
 
-1. Pick one item from the current milestone and stay with it. Everything serves the [three ways to use a puck](docs/planning/requirements.md#goal) first.
+1. Pick one item from the current milestone and stay with it. Say which promise of the mission it serves. Everything serves the [three ways to use a puck](docs/planning/requirements.md#goal) first.
 2. If a decision is missing, check [open-questions.md](docs/planning/open-questions.md). Every question comes with an assumption you can work with. Add new questions there.
 3. To deviate from a decision, change `decisions.md` first and give the reason.
 4. Keep docs and code in step, in the same commit. `web/tests/docs.test.ts` finds broken links and forgotten settings, but not a sentence that is no longer true.

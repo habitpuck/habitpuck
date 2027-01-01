@@ -70,6 +70,7 @@ function webRoutes(store: Store, config: () => Config): Routes {
       today: settings.today(USER),
       habits: habits.all(USER, true),
       progress: log.progress(USER),
+      levels: log.levels(USER),
       pucks: pucks.all(USER),
       server: serverInfo(config()),
     }),
@@ -83,8 +84,6 @@ function webRoutes(store: Store, config: () => Config): Routes {
     },
     'PUT /api/habits/:id': async ({ id, body }) => ({ id: habits.save(USER, placed(habitInput(await body())), habit(id).id) }),
     'PUT /api/habits/:id/archived': async ({ id, body }) => habits.archive(USER, habit(id).id, (await field(body, 'archived')) === true),
-    /** Every goal it has had, each with the day from which it applied. */
-    'GET /api/habits/:id/goals': ({ id }) => habits.goals(USER, habit(id).id),
     'POST /api/habits/:id/sessions': ({ id }) => log.tickOff(USER, habit(id)),
     'POST /api/import': async ({ body }) => {
       const b = await body();

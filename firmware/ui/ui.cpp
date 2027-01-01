@@ -603,6 +603,13 @@ void singleScreen(const Habit& h) {
 
 // One thing to tick off, again and again. The number is what matters, and every tap adds to it.
 int lastNumber = -1;
+int clockShown = -1;  // the minute on the display, -1 if there is none
+std::string timeOfDay() {
+  clockShown = app->clock();
+  if (clockShown < 0) return "";
+  const int m = clockShown % 60;
+  return std::to_string(clockShown / 60) + (m < 10 ? ":0" : ":") + std::to_string(m);
+}
 void counterScreen(const Habit& h) {
   const State st = app->state(h);
   const int k = h.kind, n = st.completions;
@@ -628,7 +635,7 @@ void counterScreen(const Habit& h) {
   const std::string number = std::to_string(n);
   newDigits(number, COLOR_CHALK, -32, number.size() > 3);
   const std::string used = h.goal.atMost ? limit(h.goal, st) : "";
-  lines(286, h.name, {!used.empty() ? used : h.goal.any() ? standing(h.goal, st) : tr(T::puck_today)});
+  lines(286, h.name, {!used.empty() ? used : h.goal.any() ? standing(h.goal, st) : timeOfDay()});
   if (app->canUndo()) button(58, COLOR_GROOVE, &icon_undo, COLOR_CHALK, 0, 163, [] { app->undo(); });
   offlineSign();
 }
@@ -840,6 +847,7 @@ void remindScreen(const Habit& h) {
 }
 
 void build() {
+  clockShown = -1;
   lv_anim_del_all();
   digits = {};
   lv_obj_clean(root);
@@ -946,7 +954,7 @@ void uiInit(App& a, int diameter) {
 }
 
 void uiUpdate() {
-  if (seen != app->version()) {
+  if (seen != app->version() || (clockShown >= 0 && clockShown != app->clock())) {
     seen = app->version();
     build();
   }

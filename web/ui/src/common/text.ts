@@ -1,8 +1,9 @@
 // Everything that turns data into words. The texts themselves are in locales/.
+import type { Level } from '../../../shared/progress.ts';
 import { type Key, locales, type Text } from '../../generated/locales.ts';
 import { domainOf, isOnce, rhythmOf, type Standing, wayOf } from '../habits/habit.ts';
 import { boards, VIRTUAL } from '../pucks/boards.ts';
-import type { Goal, HabitInput, IntervalPlan, Trigger } from './api.ts';
+import type { Goal, Habit, HabitInput, IntervalPlan, Trigger } from './api.ts';
 
 let lang = 'en';
 export const language = () => lang;
@@ -33,6 +34,15 @@ export const longDay = (day: string, today: string) =>
     timeZone: 'UTC',
     year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
   });
+/** "December", or "December 2026" if that is not this year. */
+export const monthName = (day: string, today: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString(lang, {
+    month: 'long',
+    timeZone: 'UTC',
+    year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+  });
+/** "yesterday", "12 days ago" */
+export const daysAgo = (n: number) => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-n, 'day');
 export const boardName = (id: string) => (id === VIRTUAL ? t('web.setup.virtual') : (boards.find((b) => b.id === id)?.name ?? id));
 /** "5 minutes ago", in the user's language. */
 export function ago(stamp: string): string {
@@ -110,5 +120,20 @@ export function standingText(g: Goal | null, s: Standing): string {
   if (s.state === 'off') return t('web.standing.off');
   return g.times === 1 ? t(`web.standing.${g.period}.open`) : t(`web.standing.${g.period}.part`, { n: s.completions, goal: g.times });
 }
-export const streakText = (g: Goal | null, n: number) =>
-  !g || g.atMost || n < 2 ? '' : g.every ? t('web.streak.every', { n }) : t(`web.streak.${g.period}`, { n });
+/** What one line says about a habit: how it is tracked, and the target behind it. */
+export function planText(h: HabitInput): string {
+  const target = targetText(h);
+  return target ? `${trackText(h)} (${target})` : trackText(h);
+}
+/** What stands next to the percentage in the list. Without one it is all there is to say. */
+export function levelNote(h: Pick<Habit, 'goal' | 'attempts'>, x: Level, since: number | null): string {
+  const last = since === null ? t('web.avoid.never') : t('web.level.last', { when: daysAgo(since) });
+  if (h.goal?.atMost || !(x.percent || x.withAttempts)) return last;
+  if (!h.goal) return t('web.level.days', { n: x.full, days: x.periods });
+  return h.attempts ? t('web.level.attempts', { n: x.withAttempts }) : '';
+}
+/** What the percentage is a share of. */
+export const levelOfText = (g: Goal | null, n: number) =>
+  g ? t(`web.level.${g.atMost ? 'avoid' : 'do'}.${g.period}`, { n }) : t('web.level.any', { n });
+export const levelOfYear = (g: Goal | null, year: string) =>
+  g?.atMost ? t(`web.level.avoidYear.${g.period}`, { year }) : t(g ? 'web.level.doYear' : 'web.level.anyYear', { year });

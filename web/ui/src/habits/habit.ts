@@ -152,6 +152,7 @@ export const newHabit = (kind: Kind = 'other', pucks: string[] | null = null): H
   sets: 1,
   endSignals: [],
   stopOnMotion: false,
+  attempts: false,
   pucks,
 });
 

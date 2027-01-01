@@ -6,6 +6,7 @@ import { Name } from '../common/name.tsx';
 import { ago, allOf, boardName, t } from '../common/text.ts';
 import { isOn, isToday, standingOf } from '../habits/habit.ts';
 import { HabitList, Menu } from '../habits/habit-list.tsx';
+import { within } from '../habits/order.ts';
 import { download, readHabits } from '../library/share.ts';
 import { isVirtual } from './boards.ts';
 import { Abilities } from './setup.tsx';
@@ -84,22 +85,18 @@ type Go = (page: 'new' | 'library' | 'habit', id?: string) => void;
 
 /** The table of habits, with what can be done to all of them and to each one. */
 function Habits({ s, puck, habits, go, act, load }: { s: State; puck: Puck; habits: Habit[]; go: Go; act: Act; load: () => void }) {
-  const move = (i: number, by: number) => {
-    // Swaps with the neighbour on this puck. Habits of other pucks in between keep their place.
-    const ids = s.habits.filter((h) => !h.archived).map((h) => h.id);
-    const a = ids.indexOf(habits[i].id);
-    const b = ids.indexOf(habits[i + by].id);
-    [ids[a], ids[b]] = [ids[b], ids[a]];
-    act(() => call('PUT', '/api/habits/order', ids));
-  };
-  const menu = (h: Habit, i: number) => (
+  /** Habits of other pucks in between keep their place. */
+  const reorder = (ids: string[]) =>
+    new Promise<void>((resolve, reject) =>
+      act(() => {
+        const all = s.habits.filter((h) => !h.archived).map((h) => h.id);
+        const saved = call('PUT', '/api/habits/order', within(all, ids));
+        saved.then(() => resolve(), reject);
+        return saved;
+      }),
+    );
+  const menu = (h: Habit) => (
     <Menu label={t('web.habits.actions', { name: h.name })}>
-      <button type="button" disabled={i === 0} onClick={() => move(i, -1)}>
-        {t('web.habits.up')}
-      </button>
-      <button type="button" disabled={i === habits.length - 1} onClick={() => move(i, 1)}>
-        {t('web.habits.down')}
-      </button>
       <button type="button" onClick={() => download([h])}>
         {t('web.habits.export')}
       </button>
@@ -120,8 +117,8 @@ function Habits({ s, puck, habits, go, act, load }: { s: State; puck: Puck; habi
   }
   return (
     <>
-      <div class="title">
-        <h2>{t('web.nav.habits')}</h2>
+      <div class="title end">
+        <h2 class="hidden">{t('web.nav.habits')}</h2>
         <div class="actions">
           <button type="button" class="primary" onClick={() => go('new')}>
             <Icon name="plus" size={20} />
@@ -140,7 +137,7 @@ function Habits({ s, puck, habits, go, act, load }: { s: State; puck: Puck; habi
           </Menu>
         </div>
       </div>
-      <HabitList key={puck.id} habits={habits} s={s} open={(h) => go('habit', h.id)} menu={menu} />
+      <HabitList key={puck.id} habits={habits} s={s} open={(h) => go('habit', h.id)} menu={menu} reorder={reorder} />
     </>
   );
 }

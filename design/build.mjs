@@ -80,7 +80,7 @@ function addIcon(name, svg, size) {
 for (const k of order) addIcon(`icon_kind_${k}`, icons.kind[k], 108);
 for (const k of order) addIcon(`icon_small_${k}`, icons.kind[k], 54);
 for (const m of tokens.mode) addIcon(`icon_mode_${m}`, icons.mode[m], 38);
-const webOnly = ['avoid', 'light', 'more', 'open', 'pencil', 'sound', 'vibration'];
+const webOnly = ['avoid', 'grip', 'light', 'more', 'open', 'pencil', 'sound', 'vibration'];
 for (const [n, svg] of Object.entries(icons.control)) if (!webOnly.includes(n)) addIcon(`icon_${n}`, svg, n === 'offline' ? 32 : 52);
 addIcon('icon_done', icons.control.check, 22);
 addIcon('icon_avoid_small', icons.control.avoid, 26);

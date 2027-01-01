@@ -47,7 +47,13 @@ test('alcohol on nine Fridays and Saturdays', () => {
   assert.ok(days.every((d) => [5, 6].includes(weekday(d))));
 });
 
-test('fills an empty database once, with goals that apply from the first day', () => {
+test('without a goal: coffee on most days, piano on most Sundays', () => {
+  assert.equal(new Set(daysOf('coffee')).size, 318);
+  const piano = daysOf('piano').map(weekday);
+  assert.deepEqual([piano.filter((d) => d === 7).length, piano.filter((d) => d === 3).length, piano.length], [46, 14, 60]);
+});
+
+test('fills an empty database once', () => {
   clock.set('2027-01-01');
   const s = freshStore();
   fillDemo(s, USER);
@@ -56,8 +62,10 @@ test('fills an empty database once, with goals that apply from the first day', (
   assert.equal(s.settings.today(USER), '2027-01-01', 'the clock is back to normal');
   for (const { id: _, pucks: __, ...h } of s.habits.all(USER)) matches('HabitDefinition', h);
   assert.equal(progress(s, 'alcohol').lastCompleted, '2026-12-26');
-  assert.equal(progress(s, 'alcohol').streak, 0, 'twice in December is more than once a month');
-  assert.ok(progress(s, 'shoulder-stretch').streak > 150, 'never later than every third day');
+  const levels = s.log.levels(USER);
+  assert.equal(levels.alcohol.percent, 33, 'twice in December is more than once a month');
+  assert.equal(levels['shoulder-stretch'].percent, 100, 'never later than every third day');
+  assert.ok(levels.plank.withAttempts > levels.plank.percent, 'some of them did not work out');
 });
 
 test('the test puck belongs to the first browser, a second one has to ask', () => {

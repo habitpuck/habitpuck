@@ -21,7 +21,7 @@ struct Reminded {
 enum class Look { Open, Done, Off, Avoid, Free };
 struct State {
   Look look = Look::Open;
-  int completions = 0, setsToday = 0, streak = 0;
+  int completions = 0, setsToday = 0;
   int doneToday = 0;
   int nextIn = 0;  // days until it is due again, only with Goal::every
   int since = -1;  // days since the last time, -1 if there was none
@@ -76,6 +76,7 @@ class App {
   int count() const { return count_; }
   const Session& last() const { return last_; }
   bool canUndo() const { return undoUntil_ != 0; }
+  int clock() const;  // minutes since midnight, -1 while nobody has set the clock
   bool offline() const { return offline_; }
   size_t queued() const { return queue_.size(); }
   unsigned version() const { return version_; }  // changes whenever the screen has to be rebuilt

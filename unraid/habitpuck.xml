@@ -9,7 +9,7 @@
   <Support>https://github.com/habitpuck/habitpuck/issues</Support>
   <Project>https://www.habitpuck.de</Project>
   <ReadMe>https://github.com/habitpuck/habitpuck/blob/main/docs/user/installation.md</ReadMe>
-  <Overview>A small round habit tracker for your home. Set up habits in the web app, tick them off on a round puck or on a virtual one in the browser. No account, no cloud.</Overview>
+  <Overview>A simple but powerful habit tracker for your home. Set up habits in the web app, tick them off on a round puck or on a virtual one in the browser. No account, no cloud.</Overview>
   <Category>Productivity: HomeAutomation:</Category>
   <WebUI>http://[IP]:[PORT:8080]</WebUI>
   <Icon>https://raw.githubusercontent.com/habitpuck/habitpuck/main/design/brand/avatar.png</Icon>

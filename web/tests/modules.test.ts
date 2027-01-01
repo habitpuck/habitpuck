@@ -32,7 +32,6 @@ test('every table has one module that reads and writes it', () => {
   const owner: Record<string, string> = {
     users: 'settings.ts',
     habits: 'habits.ts',
-    goals: 'habits.ts',
     sessions: 'log.ts',
     devices: 'pucks.ts',
   };

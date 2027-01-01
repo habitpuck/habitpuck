@@ -68,7 +68,7 @@ Then choose how you track it:
 
 "Every few days" counts from the last time: if you water the plants a day late, the next date moves too.
 
-**How much?** is optional as well. With a target, less does not count, and numbers do not add up over the day: you enter your 1000 words once you have them. A time with a fixed length runs down and asks "Did you finish?" at the end. Countdown and intervals beep and vibrate unless you switch that off.
+**How much?** is optional as well. With a target, less is logged as an attempt, and numbers do not add up over the day: you enter your 1000 words once you have them. A time with a fixed length runs down and asks "Did you finish?" at the end. Countdown and intervals beep and vibrate unless you switch that off.
 
 **What starts it** ties a habit to something you do anyway: *always after* breakfast, *always before* going to bed, or *whenever* you come home. If it is another habit of yours, the puck offers this one right after it.
 
@@ -76,7 +76,22 @@ Then choose how you track it:
 
 Choose one or several times of the day, and what it should say, e.g. "Time for a stretch!". It always shows up on the display. Beeping and vibrating are up to you. More in [Use the puck](using-the-puck.md#reminders).
 
-## 3. Connect other programs
+## 3. How is it going?
+
+The list shows the **habit level** of the last 30 days: how much of a habit is it, from 0 to 100%? Click a habit for more: a calendar of 30, 60 or 90 days, or a whole year with the level of every month.
+
+- **With a target,** it is what you did, divided by what you planned. 26 of 30 evenings are 87%, six of eight glasses are 75% of a day. More than planned does not count extra.
+- **With a limit,** it is how much of the time you went over it. Sugar every day is 100% habit. Here you want the number to fall.
+- **Without a target,** it is on how many days it happened, and next to it in how many weeks.
+- **Attempts,** such as four of five pull-ups or 40 of 60 seconds, always show in the calendar as *not quite*. Under *Target*, *Advanced* you can include them in the habit level. A small number next to the large one then tells what it would be with them.
+
+A new habit starts low and grows, because three days are not a habit yet. If you change the target, the past is read with the new one. Whatever you got done stays done.
+
+**Does it go together?** Under *Compare with*, pick up to three other habits. They show up as small marks below each day, and a sentence tells how often both were done on the same day.
+
+There are no streaks. One missed day costs you a few percent, not everything.
+
+## 4. Connect other programs
 
 This step is optional. See [Home Assistant](home-assistant.md).
 
@@ -85,7 +100,8 @@ This step is optional. See [Home Assistant](home-assistant.md).
 - **Habits:** change them in the browser at any time. The puck picks up the change the next time it wakes up and reaches your Wi-Fi.
 - **Share habits:** open the menu next to one and choose **Export**, or **Export all** at the top of the list for all habits of this puck. Whoever gets the file chooses **Import from file**. It holds the habits, not your log and not your settings.
 - **Back up or move everything:** see [Back up](installation.md#back-up-and-update).
-- **How it is going:** click a habit to see the last 30, 60 or 90 days. **Update habit settings** is there as well.
+- **Order:** drag a habit by the dots on its left, or use the arrow keys there. The puck shows them in the same order.
+- **Settings of a habit:** click it, then **Update habit settings**.
 - **Another puck:** click **Add another puck**. As soon as you have several, every habit has a choice below the tabs: on every puck, or only on some. A new habit starts on the puck you are looking at.
 - **Several virtual pucks:** up to six fit in one browser. All of them keep running, and each has its own handle at the edge.
 - **Remove a puck:** open **About this puck**. Your habits and the log stay. Habits that were only on this puck are listed under *Not on any puck*. Entries it has not sent yet stay on the puck until you add it again.

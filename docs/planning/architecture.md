@@ -21,7 +21,7 @@ How HabitPuck is built today. What is planned but not there yet is only in the l
 | Habits | track, target, remind | `web/server/habits.ts`, `web/ui/src/habits/` | yes |
 | Library and files | pick habits, share them, take the whole setup along | `library/`, `web/server/setup.ts`, `web/ui/src/library/` | yes |
 | Log | every finished set, once and for good | `web/server/log.ts`, `web/ui/src/log/` | yes |
-| Looking back | what became of it | `web/shared/progress.ts` | state, streaks and a list |
+| Looking back | what became of it | `web/shared/progress.ts` | state, habit level, calendar and a list |
 | Outputs | hand data to other programs | `web/server/csv.ts` | CSV and JSON |
 | Puck | the day, the course of a set, reminders | `firmware/core/`, `firmware/ui/` | yes |
 | Boards | what a device brings along | `firmware/hal/`, `firmware/boards/` | the browser |
@@ -34,7 +34,7 @@ web/
 │   ├── app.ts     the list of calls
 │   ├── store.ts   puts the modules together
 │   ├── pucks.ts   hello, token, sync
-│   ├── habits.ts  habits, goals, order
+│   ├── habits.ts  habits, order
 │   ├── log.ts     the only place that writes sets
 │   └── setup.ts   the whole setup in and out
 └── ui/src/        one folder per module: pucks, habits, library, log, common
@@ -57,11 +57,11 @@ What describes a habit is the same everywhere: domains, kinds and modes come fro
 | Habits and settings | web app | puck |
 | What a puck can do | puck, checked during setup | web app |
 | Finished sets | puck until the server confirms them, then the web app | none, others read the log |
-| State, streak | calculated by the web app from the log | puck |
+| State | calculated by the web app from the log | puck |
 
 Every kind of data flows in one direction only, so there are no conflicts to resolve.
 
-**Why we keep the log despite Home Assistant:** By default Home Assistant deletes individual values after ten days and then only keeps [hourly values](https://www.home-assistant.io/docs/configuration/long-term-statistics/). It also only knows when a value arrived. Streaks, corrections and sets done away from home need the exact log. The cost is one table.
+**Why we keep the log despite Home Assistant:** By default Home Assistant deletes individual values after ten days and then only keeps [hourly values](https://www.home-assistant.io/docs/configuration/long-term-statistics/). It also only knows when a value arrived. Corrections, percentages over weeks and sets done away from home need the exact log. The cost is one table.
 
 ## Web app
 
@@ -80,7 +80,6 @@ One process that serves the interface and the device API.
 | `users` | exactly one row for now, `u1`, with language and time zone |
 | `devices` | the pucks, each belongs to a user. Name, board, what it can do, battery, last sync. Only the hash of the token is stored |
 | `habits` | belong to a user. A habit may name the pucks that show it, otherwise all do |
-| `goals` | goal with a start date, so earlier periods count by the old goal |
 | `sessions` | one row per finished set, see [looking-back.md](looking-back.md#how-it-is-stored) |
 
 Pucks that say hello and are not added yet are only kept in memory. They disappear ten seconds after their last sign of life.
@@ -254,7 +253,7 @@ The statistics are plain functions over rows of the log, so they belong into `sh
 
 | Way | For | When |
 |---|---|---|
-| CSV and JSON | Grafana, spreadsheets, scripts | works, described in the contract from M7 |
+| CSV and JSON | Grafana, spreadsheets, scripts | works, described in the contract from M3 |
 | MQTT, neutral topics | anything that speaks MQTT | M7 |
 | Home Assistant, on top of MQTT | entities by themselves | M7 |
 | Markdown files | Obsidian | M7 |

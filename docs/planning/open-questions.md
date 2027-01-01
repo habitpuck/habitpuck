@@ -13,8 +13,6 @@ Every question comes with an assumption. We work with it until the maintainer sa
 | 14 | How do you mark holidays or illness: afterwards in the calendar, in advance, or on the puck? | In the calendar, both ways | M3 |
 | 15 | What should Apple Health get, and is a shortcut good enough? | Mindful minutes and workouts, through a shortcut that fetches the JSON | M7 |
 | 16 | Habits to avoid: would a second button help, for the moment you were tempted and resisted? | No, first see whether noting it is used at all | M6 |
-| 18 | Which comes first after M3: the first real board or the phone? | The board, the phone is quicker but not the point | after M3 |
-| 19 | Should other programs be able to tick something off, e.g. Home Assistant once the toothbrush stops? | Not yet. If so, as a way in of its own, and the log says where it came from | M7 |
 | 20 | Six or eight habits on a page? | Six, until somebody has tried both on the real displays ([E-58](decisions.md#e-58-three-ways-to-use-a-puck-come-first)) | M4 |
 | 21 | Is "Not too often" also wanted for amounts, e.g. at most 30 minutes? | No, only for ticking off and movement | M3 |
 | 22 | Habit groups: how does somebody say that a walk, the balcony or a bike ride all count as fresh air, in one step? | Not decided, and nothing is built for it | later |

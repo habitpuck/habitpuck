@@ -65,9 +65,9 @@ Development mode has a database of its own, so nothing here touches real data.
 | | Do this | This should happen |
 |---|---|---|
 | 12 | **New habit** "Write": *Creative*, *Writing*. *Track*: **Count**, unit `words`. *Target*: **Do it regularly**, **A fixed number** of 1000. *Remind*: one or two minutes from now, "1000 words yet?". Save, put the puck away and wait | The tabs show their questions until you answer them, and can be used in any order. At that time the handle of the puck turns yellow and shows a bell |
-| 13 | Open the puck. Tap play on the reminder and enter a number below 1000, then do it again with 1000 | The reminder is still there, in your words. Plus and minus move in steps of 50. The first number does not count yet, the second does |
+| 13 | Open the puck. Tap play on the reminder and enter a number below 1000, then do it again with 1000 | The reminder is still there, in your words. Plus and minus move in steps of 50. The first number is logged as an attempt, the second counts |
 | 14 | **New habit** "Read": *Mind*, *Learning*. *Track*: **Time**. *Target*: **Do it regularly**, **A fixed time** of 1 minute. On the puck, tap it, then **Go!**, then press **Fast-forward** | "Ready? Go!", strokes that go out one by one, a sound at the end and the question "Did you finish?" |
-| 15 | Do "Read" once more and do not answer | After seven seconds it counts. Then open its settings, choose **As long as you like**, start it and stop it after a few seconds | Now it is a stopwatch, and whatever it records counts |
+| 15 | Do "Read" once more and do not answer. Once it has counted by itself, open its settings, choose **As long as you like**, start it and stop it after a few seconds | Now it is a stopwatch, and whatever it records counts |
 | 16 | **New habit** "Breathe": *Emotion*, *Mindfulness*. *Track*: **Intervals**, template *Box breathing* | On the puck a disc grows and shrinks, and it counts 1 to 4 in every step |
 | 17 | **New habit** "Sweets": *Body*, *Food and drink*. *Target*: **Not too often**, at most 2 times a week. Tap it on the puck | It is dark in the circle and not part of what is left for today. The puck asks "Happened?", then says "Noted" |
 | 18 | Edit "Floss": under *Target*, *Always after* "Read". Do "Read" on the puck, then go on | The puck offers "Floss" next |
@@ -118,9 +118,8 @@ What is tested where: [testing.md](planning/testing.md).
 ## Not part of this test
 
 - **The real puck.** There is no firmware for the device yet, see [supported hardware](user/hardware.md). The virtual puck runs the same code for habits, screens, reminders and sync, but says nothing about battery, vibration or sleep.
-- **Calendar, charts and the year in review.** They come next, see [looking back](planning/looking-back.md).
+- **Calendar of all habits, charts and the year in review.** So far there is only the page of a habit. The rest comes next, see [looking back](planning/looking-back.md).
 - **MQTT, Home Assistant and setup over USB.** They follow in later [milestones](planning/roadmap.md).
-- **Streak settings.**
 
 ## Start over
 

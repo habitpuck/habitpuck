@@ -250,7 +250,6 @@
       "periodStart": "2027-01-20",
       "completions": 1,
       "setsToday": 0,
-      "streak": 0,
       "lastCompleted": "2027-01-20"
     },
     {
@@ -259,7 +258,6 @@
       "periodStart": "2027-01-18",
       "completions": 0,
       "setsToday": 0,
-      "streak": 0,
       "lastCompleted": null
     },
     {
@@ -268,7 +266,6 @@
       "periodStart": "2027-01-18",
       "completions": 1,
       "setsToday": 1,
-      "streak": 2,
       "lastCompleted": "2027-01-18"
     },
     {
@@ -277,7 +274,6 @@
       "periodStart": "2027-01-20",
       "completions": 2,
       "setsToday": 0,
-      "streak": 5,
       "lastCompleted": "2027-01-20"
     },
     {
@@ -286,7 +282,6 @@
       "periodStart": "2027-01-20",
       "completions": 0,
       "setsToday": 0,
-      "streak": 11,
       "lastCompleted": "2027-01-19"
     },
     {
@@ -295,7 +290,6 @@
       "periodStart": "2027-01-01",
       "completions": 2,
       "setsToday": 0,
-      "streak": 1,
       "lastCompleted": "2027-01-13"
     },
     {
@@ -304,7 +298,6 @@
       "periodStart": "2027-01-20",
       "completions": 0,
       "setsToday": 0,
-      "streak": 0,
       "lastCompleted": null
     },
     {
@@ -313,7 +306,6 @@
       "periodStart": "2027-01-20",
       "completions": 0,
       "setsToday": 0,
-      "streak": 0,
       "lastCompleted": null
     },
     {
@@ -322,7 +314,6 @@
       "periodStart": "2027-01-18",
       "completions": 0,
       "setsToday": 0,
-      "streak": 0,
       "lastCompleted": null
     },
     {
@@ -331,7 +322,6 @@
       "periodStart": "2027-01-01",
       "completions": 1,
       "setsToday": 0,
-      "streak": 3,
       "lastCompleted": "2027-01-08"
     },
     {
@@ -340,7 +330,6 @@
       "periodStart": "2027-01-20",
       "completions": 4,
       "setsToday": 0,
-      "streak": 0,
       "lastCompleted": "2027-01-20"
     }
   ]

@@ -536,7 +536,6 @@ TEST("a habit to avoid is never open or done, it is only noted when it happens")
                     {"periodStart", "2027-01-01"},
                     {"completions", 1},
                     {"setsToday", 0},
-                    {"streak", 2},
                     {"lastCompleted", "2027-01-08"}}};
   Puck p(r);
   CHECK(p.idOf(p.a.items()[0]) == "read" && p.idOf(p.a.items()[1]) == "alcohol" && p.idOf(p.a.items()[3]) == "off");
@@ -703,6 +702,13 @@ TEST("garbage from the server or in the storage does not hurt") {
   CHECK(a.screen() == Screen::Hello && f.token == "secret");  // still knows its server and asks for its habits
 }
 
+TEST("knows the time of day, and says so if nobody has set the clock") {
+  Puck p(example(), at(2027, 1, 20, 6, 30));
+  CHECK(p.a.clock() == 7 * 60 + 30);  // one hour ahead of UTC
+  p.f.setTime(at(2027, 7, 20, 22, 5));
+  CHECK(p.a.clock() == 5);  // two in summer, and it is tomorrow already
+}
+
 TEST("sleeps after half a minute, wakes on a tap") {
   Puck p(example());
   wait(p.f, p.a, 31);
@@ -721,7 +727,6 @@ TEST("every few days counts from the last time, also offline") {
                     {"periodStart", "2027-01-20"},
                     {"completions", 0},
                     {"setsToday", 0},
-                    {"streak", 4},
                     {"lastCompleted", "2027-01-18"}}};
   Puck p(r);
   CHECK(p.state("plants").done && p.state("plants").nextIn == 1);

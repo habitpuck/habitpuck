@@ -144,7 +144,7 @@ export class Pucks {
   private config(user: string, puck: string) {
     const { revision, language, timezone } = this.settings.of(user);
     const habits = this.habits.all(user).filter((h) => isOn(h, puck));
-    return { revision, language, posixTimezone: posixTimezone(timezone), habits: habits.map(({ pucks: _, ...h }) => h) };
+    return { revision, language, posixTimezone: posixTimezone(timezone), habits: habits.map(({ pucks: _, attempts: __, ...h }) => h) };
   }
   sync(puck: { id: string; user: string }, req: SyncRequest, valid: (s: unknown) => boolean) {
     const { id, user } = puck;

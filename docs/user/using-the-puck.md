@@ -16,7 +16,7 @@ Up to six habits lie in a circle. The ones in full colour are still to do today,
 
 Habits without a target show a number: how often it was today. Habits that are of no concern today come last.
 
-**Only one habit?** Then it fills the whole display. If it is one to tick off again and again, such as a swear jar, the puck is a counter: every tap counts one more, and you have five seconds to undo it. On the door of your fridge it can count by itself whenever the door opens, if you track it *on movement*. Movements within three seconds count as one.
+**Only one habit?** Then it fills the whole display. If it is one to tick off again and again, such as a swear jar, the puck is a counter: every tap counts one more, and you have five seconds to undo it. Without a target the number is the one of today and starts again at midnight. Below it you see the time. On the door of your fridge it can count by itself whenever the door opens, if you track it *on movement*. Movements within three seconds count as one.
 
 ## Do a habit
 
@@ -56,7 +56,7 @@ With several times a day, each time counts for itself: if you had your first gla
 
 ## Stop early
 
-Tap the cross. Your time so far is in the log, but does not count. If you stop within the first three seconds, nothing is stored.
+Tap the cross. Your time so far is logged as an attempt. If you stop within the first three seconds, nothing is stored.
 
 **Stop on motion:** with a countdown or stopwatch, the puck can stop by itself when it is moved, for example when you let go after a dead hang with the puck in your pocket. It ignores the first five seconds, so you can put it away.
 

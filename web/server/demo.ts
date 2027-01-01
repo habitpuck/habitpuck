@@ -47,11 +47,11 @@ function writingDays(roll: Dice) {
   const off = new Set([...free, ...gaps]);
   return DAYS.filter((d) => !off.has(d));
 }
-/** 250 days, eager in January and lazy in summer. On 37 of them it does not work out, less often as the year goes on. */
+/** 250 days, eager in January and lazy in summer. On 37 of them it does not work out, less often as the year goes on, until December. */
 function plankDays(roll: Dice) {
   const eager = [0, 6, 4, 3, 2.5, 2, 1.2, 0.8, 1, 2, 2.5, 3, 2];
   const days = pick(DAYS, 250, (d) => eager[month(d)], roll);
-  const failed = new Set(pick(days, 37, (d) => 14 - month(d), roll));
+  const failed = new Set(pick(days, 37, (d) => (month(d) === 12 ? 9 : 14 - month(d)), roll));
   return days.map((day) => ({ day, done: !failed.has(day) }));
 }
 /** 29 days, almost all of them in January and November. */
@@ -79,6 +79,19 @@ function stretchDays(roll: Dice) {
 }
 /** Nine evenings, only Fridays and Saturdays. */
 const DRINKS = ['02-14', '04-03', '05-30', '06-19', '07-10', '07-25', '09-12', '12-11', '12-26'].map((d) => `${YEAR}-${d}`);
+/** One to four cups on 318 days. Hardly any writing without coffee: that is there to be found. */
+function cups(roll: Dice, writing: Set<string>) {
+  const days = pick(DAYS, 318, (d) => (writing.has(d) ? 3 : 1), roll);
+  return days.flatMap((day) =>
+    Array.from({ length: 1 + Math.floor(roll() * (isWeekend(day) ? 2 : 4)) }, (_, i) => ({ day, hour: 7.5 + i * 2.5 })),
+  );
+}
+/** On Sundays as a rule, now and then on a Wednesday as well. Six weeks without. */
+function pianoDays(roll: Dice) {
+  const sundays = DAYS.filter((d) => weekday(d) === 7);
+  const wednesdays = DAYS.filter((d) => weekday(d) === 3);
+  return [...pick(sundays, sundays.length - 6, () => 1, roll), ...pick(wednesdays, 14, () => 1, roll)].sort();
+}
 
 // --- what --------------------------------------------------------------------
 const base: HabitInput = {
@@ -94,15 +107,18 @@ const base: HabitInput = {
   sets: 1,
   endSignals: ['sound', 'vibration'],
   stopOnMotion: false,
+  attempts: false,
   pucks: null,
 };
 const silent = { endSignals: [] };
 const HABITS = {
   writing: { ...base, ...silent, name: 'Creative writing', kind: 'write', mode: 'count', target: 1000, unit: 'words' },
-  plank: { ...base, name: 'Plank', kind: 'strength', target: 60 },
+  plank: { ...base, name: 'Plank', kind: 'strength', target: 60, attempts: true },
   meditation: { ...base, name: 'Meditation', kind: 'mindful', target: 600 },
   stretch: { ...base, name: 'Shoulder stretch', kind: 'stretch', target: 120, goal: { times: 1, period: 'day', every: 3 } },
   alcohol: { ...base, ...silent, name: 'Alcohol', kind: 'nourish', mode: 'check', goal: { times: 1, period: 'month', atMost: true } },
+  coffee: { ...base, ...silent, name: 'Coffee', kind: 'nourish', mode: 'check', goal: null },
+  piano: { ...base, ...silent, name: 'Play piano', kind: 'music', mode: 'stopwatch', goal: null },
 } satisfies Record<string, HabitInput>;
 type HabitName = keyof typeof HABITS;
 interface Entry extends Omit<SessionInput, 'habitId'> {
@@ -119,21 +135,24 @@ export function demoYear(): Entry[] {
     const utc = Date.parse(`${day}T00:00:00Z`) + hour * 3_600_000 - offsetMinutes(Date.parse(`${day}T12:00:00Z`), ZONE) * 60_000;
     const hex = Array.from({ length: 12 }, () => Math.floor(roll() * 16).toString(16)).join('');
     const id = `20260000-0000-4000-8000-${hex}`;
-    const endedBy = habit === 'writing' || habit === 'alcohol' ? 'user' : 'target';
+    const endedBy = HABITS[habit].mode === 'countdown' ? 'target' : 'user';
     return { id, habit, finishedAt: localIso(new Date(utc), ZONE), value: target ?? 1, target, endedBy, finished: true, ...result };
   };
   /** Either let go too early, or the time ran out without having held it all the way. */
   const failure = (): Partial<Entry> =>
     roll() < 0.7 ? { value: Math.floor(between(24, 59)), endedBy: roll() < 0.5 ? 'motion' : 'user' } : { finished: false };
 
+  const writing = writingDays(roll);
   return [
-    ...writingDays(roll).map((d) => entry('writing', d, isWeekend(d) ? between(8.5, 11.5) : between(20, 23))),
+    ...writing.map((d) => entry('writing', d, isWeekend(d) ? between(8.5, 11.5) : between(20, 23))),
     ...plankDays(roll).map(({ day, done }) =>
       entry('plank', day, isWeekend(day) ? between(8, 10) : between(6.5, 7.5), done ? {} : failure()),
     ),
     ...meditationDays(roll).map((d) => entry('meditation', d, between(21, 22.7))),
     ...stretchDays(roll).map((d) => entry('stretch', d, roll() < 0.6 ? between(12.2, 13.5) : between(17, 19))),
     ...DRINKS.map((d) => entry('alcohol', d, between(19, 23.4))),
+    ...cups(roll, new Set(writing)).map(({ day, hour }) => entry('coffee', day, hour + roll())),
+    ...pianoDays(roll).map((d) => entry('piano', d, between(16, 19), { value: Math.round(between(8, 45)) * 60 })),
   ].sort((a, b) => Date.parse(a.finishedAt) - Date.parse(b.finishedAt));
 }
 
@@ -155,7 +174,7 @@ const PUCK = {
   },
 };
 
-/** Fills an empty database. The goals apply from the first of January, as if they had been set back then. */
+/** Fills an empty database. Everything in it is as old as the year. */
 export function fillDemo(store: Store, user: string) {
   if (store.habits.all(user, true).length) return;
   const { database, settings, habits, log, pucks } = store;

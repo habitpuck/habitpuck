@@ -1,7 +1,5 @@
-// Habits and their goals, also those of the past.
-import { periodStart } from '../shared/calendar.ts';
-import type { GoalRow } from '../shared/progress.ts';
-import type { Goal, Habit, HabitInput, SetupFile } from '../shared/types.ts';
+// Habits, as they are today. There is no history of what they used to be.
+import type { Habit, HabitInput, SetupFile } from '../shared/types.ts';
 import type { Database } from './database.ts';
 import type { Settings } from './settings.ts';
 import { Invalid } from './validate.ts';
@@ -62,7 +60,6 @@ export class Habits {
   save(user: string, input: HabitInput, id?: string): string {
     return this.db.tx(() => {
       const key = this.write(user, input, id);
-      this.setGoal(user, key, input.sets, input.goal);
       this.changed(user);
       return key;
     });
@@ -94,16 +91,13 @@ export class Habits {
     });
   }
   /** From a whole setup. What is in there wins, habits that are not go to the archive. */
-  restore(user: string, { habits, goals }: Pick<SetupFile, 'habits' | 'goals'>) {
+  restore(user: string, { habits }: Pick<SetupFile, 'habits'>) {
     this.db.tx(() => {
       this.db.run('UPDATE habits SET archived = 1, position = position + 10000 WHERE user_id = ?', user);
       habits.forEach(({ id, archived, ...input }, i) => {
         const row = [user, id, i + 1, +!!archived, JSON.stringify(input)];
         this.db.run('INSERT OR REPLACE INTO habits (user_id, id, position, archived, data) VALUES (?, ?, ?, ?, ?)', ...row);
-        this.db.run('DELETE FROM goals WHERE user_id = ? AND habit_id = ?', user, id);
       });
-      for (const { id, from, sets, goal } of goals)
-        this.db.run('INSERT OR REPLACE INTO goals VALUES (?, ?, ?, ?, ?)', user, id, from, sets, goal && JSON.stringify(goal));
       this.changed(user);
     });
   }
@@ -113,24 +107,5 @@ export class Habits {
       if (input.pucks?.includes(puck)) this.write(user, { ...input, pucks: input.pucks.filter((p) => p !== puck) }, id);
     }
     this.settings.touch(user);
-  }
-
-  /** Every goal it has had, oldest first. */
-  goals(user: string, id: string): GoalRow[] {
-    return this.db
-      .rows('SELECT valid_from, sets, goal FROM goals WHERE user_id = ? AND habit_id = ? ORDER BY valid_from', user, id)
-      .map((r) => ({
-        from: r.valid_from as string,
-        sets: r.sets as number,
-        goal: r.goal ? JSON.parse(r.goal as string) : null,
-      }));
-  }
-  private setGoal(user: string, id: string, sets: number, goal: Goal | null) {
-    const last = this.goals(user, id).at(-1);
-    if (last && last.sets === sets && JSON.stringify(last.goal) === JSON.stringify(goal)) return;
-    // A new goal applies from the start of the current period. Earlier periods keep the old one.
-    const from = periodStart(this.settings.today(user), goal?.period ?? 'day');
-    this.db.run('DELETE FROM goals WHERE user_id = ? AND habit_id = ? AND valid_from >= ?', user, id, from);
-    this.db.run('INSERT INTO goals VALUES (?, ?, ?, ?, ?)', user, id, from, sets, goal && JSON.stringify(goal));
   }
 }

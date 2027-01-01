@@ -25,7 +25,7 @@ firmware/
 
 `core/` and `ui/` know nothing about ESP-IDF. That makes them testable without a device, and a new board only needs another folder in `boards/`.
 
-Three boards are planned: AMOLED 1.75, LCD 1.85B and CrowPanel 1.46. Facts and pins: [hardware.md](../docs/planning/hardware.md).
+Four boards are planned: M5Stack StopWatch, LCD 1.85B, CrowPanel 1.46 and AMOLED 1.75. Facts and pins: [hardware.md](../docs/planning/hardware.md).
 
 ## A new board
 

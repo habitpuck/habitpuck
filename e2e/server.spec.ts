@@ -11,7 +11,7 @@ test.describe('demo', () => {
   test('the test puck is ready in the first browser, with the habits of the year', async ({ app, page, server, browser }) => {
     await expect(page.getByText('Demo with made-up data for 2026')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Test puck' })).toBeVisible();
-    await expect(page.locator('.habits li')).toHaveCount(5);
+    await expect(page.locator('.habits li')).toHaveCount(7);
     await app.takePuck('Test puck');
     await expect(page.locator('main'), 'it has talked to the server').toContainText('just now');
     await expect(page.getByText('lives in another browser')).toHaveCount(0);

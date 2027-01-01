@@ -1,23 +1,11 @@
-// The habits of a puck as a table: what is tracked, the target, the reminder, and how each one is doing.
+// The habits of a puck: what is planned, and how much of a habit it has become.
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { Habit, Progress, State } from '../common/api.ts';
 import { Disc, Icon } from '../common/look.tsx';
-import {
-  amountText,
-  capital,
-  goalText,
-  kindText,
-  limitText,
-  remindText,
-  signalText,
-  standingText,
-  streakText,
-  t,
-  trackText,
-  triggerText,
-} from '../common/text.ts';
-import { isAvoided, type Standing, standingOf } from './habit.ts';
+import { capital, kindText, levelNote, limitText, planText, remindText, signalText, standingText, t } from '../common/text.ts';
+import { isAvoided, standingOf } from './habit.ts';
+import { useReorder } from './reorder.ts';
 
 export function Menu({ label, children }: { label: string; children: ComponentChildren }) {
   const box = useRef<HTMLDetailsElement>(null);
@@ -38,49 +26,24 @@ export function Menu({ label, children }: { label: string; children: ComponentCh
   );
 }
 
-/** Without a target there is nothing to be open or done, so there is no sign for it. */
-const MARK = { done: 'check', part: 'open', open: 'open', off: 'minus', free: '', avoid: 'avoid' } as const;
-/** Says it with a sign and with words. The colour of the rim only repeats it. */
-export function Status({ standing, text, more }: { standing: Standing; text: string; more?: string }) {
-  if (!text) return <span class="status" />;
-  const sign = MARK[standing.state];
+/** The large number, and the attempts behind it. The bar says the same thing as the words. */
+function LevelCell({ h, s, since }: { h: Habit; s: State; since: number | null }) {
+  const x = s.levels[h.id];
+  if (!x) return <span class="cell" />;
+  const some = x.percent > 0 || x.withAttempts > 0 || isAvoided(h);
   return (
-    <span class={`status ${standing.state}`}>
-      {sign && (
-        <span class="status-mark">
-          <Icon name={sign} size={13} />
-        </span>
+    <span class="cell how">
+      {some && (
+        <>
+          <strong>{t('web.level.percent', { n: x.percent })}</strong>
+          <span class="bar" aria-hidden="true">
+            {h.attempts && <i class="tried" style={{ width: `${x.withAttempts}%` }} />}
+            <i style={{ width: `${x.percent}%` }} />
+          </span>
+        </>
       )}
-      <span>
-        {text}
-        {more && <small>{more}</small>}
-      </span>
+      <small>{levelNote(h, x, since)}</small>
     </span>
-  );
-}
-
-/** The three answers of the form, in the order of its tabs. */
-function Steps({ h }: { h: Habit }) {
-  const more = [amountText(h), triggerText(h.trigger)].filter(Boolean).join(', ');
-  return (
-    <>
-      <span class="cell" data-step={t('web.tab.track')}>
-        {trackText(h)}
-      </span>
-      <span class={h.goal ? 'cell' : 'cell none'} data-step={t('web.tab.target')}>
-        {h.goal ? capital(goalText(h.goal)) : t('web.aim.none')}
-        {more && <small>{more}</small>}
-      </span>
-      <span class={h.reminder ? 'cell' : 'cell none'} data-step={t('web.tab.remind')}>
-        {capital(remindText(h)) || t('web.remind.none')}
-        {h.reminder && (
-          <small class="signalled">
-            <Icon name="bell" size={14} />
-            {signalText(h.reminder.signals)}
-          </small>
-        )}
-      </span>
-    </>
   );
 }
 
@@ -89,50 +52,67 @@ function Row({ h, p, s, open }: { h: Habit; p?: Progress; s: State; open: () => 
   const avoid = isAvoided(h);
   const full = h.goal?.every && standing.state === 'done';
   const done = full ? 1 : standing.completions + (p?.setsToday ?? 0) / h.sets;
+  const reminder = h.reminder && `${capital(remindText(h))}, ${signalText(h.reminder.signals)}`;
   return (
     <button type="button" class="row" onClick={open}>
       <Disc kind={h.kind} mode={h.mode} avoid={avoid} size={64} parts={h.goal?.times || 1} filled={avoid || !h.goal ? 0 : done} />
       <span class="cell what">
         <strong>{h.name}</strong>
-        <small>{kindText(h)}</small>
+        {reminder && (
+          <span class="reminds" title={reminder}>
+            <Icon name="bell" size={16} />
+            <span class="hidden">{reminder}</span>
+          </span>
+        )}
+        <small>{planText(h)}</small>
         {s.pucks.length > 1 && !h.pucks && <small>{t('web.where.badge')}</small>}
+        {/* What the disc shows with its picture and its rim. */}
+        <span class="hidden">{[kindText(h), standingText(h.goal, standing), limitText(h.goal, standing)].filter(Boolean).join(', ')}</span>
       </span>
-      <Steps h={h} />
-      <Status
-        standing={standing}
-        text={standingText(h.goal, standing)}
-        more={limitText(h.goal, standing) || streakText(h.goal, p?.streak ?? 0)}
-      />
+      <LevelCell h={h} s={s} since={standing.since} />
     </button>
   );
 }
 
-export function HabitList({
-  habits,
-  s,
-  open,
-  menu,
-}: {
+interface ListProps {
   habits: Habit[];
   s: State;
   /** Shows how it has been going. */
   open: (h: Habit) => void;
-  menu: (h: Habit, i: number) => ComponentChildren;
-}) {
+  menu: (h: Habit) => ComponentChildren;
+  reorder: (ids: string[]) => Promise<unknown>;
+}
+export function HabitList({ habits, s, open, menu, reorder }: ListProps) {
+  const { list, order, handle, row } = useReorder(
+    habits.map((h) => h.id),
+    reorder,
+  );
+  const shown = order.flatMap((id) => habits.filter((h) => h.id === id));
+  const several = shown.length > 1;
   return (
     <>
-      <div class="list-head" aria-hidden="true">
+      <div class={several ? 'list-head sortable' : 'list-head'} aria-hidden="true">
         <span>{t('web.nav.habits')}</span>
-        <span>{t('web.tab.track')}</span>
-        <span>{t('web.tab.target')}</span>
-        <span>{t('web.tab.remind')}</span>
-        <span>{t('web.log.today')}</span>
+        <span>
+          {t('web.level.name')} <small>{t('web.level.recent')}</small>
+        </span>
       </div>
-      <ul class="list habits">
-        {habits.map((h, i) => (
-          <li key={h.id}>
+      <ul class="list habits" ref={list}>
+        {shown.map((h, i) => (
+          <li key={h.id} {...row(i)}>
+            {several && (
+              <button
+                type="button"
+                class="grip"
+                title={t('web.habits.moveHint')}
+                aria-label={t('web.habits.move', { name: h.name, n: i + 1, all: shown.length })}
+                {...handle(i)}
+              >
+                <Icon name="grip" size={28} />
+              </button>
+            )}
             <Row h={h} s={s} p={s.progress.find((x) => x.id === h.id)} open={() => open(h)} />
-            {menu(h, i)}
+            {menu(h)}
           </li>
         ))}
       </ul>

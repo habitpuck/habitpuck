@@ -75,4 +75,12 @@ export const MIGRATIONS = [
     WHERE json_extract(data, '$.mode') = 'check' AND json_extract(data, '$.stopOnMotion');
   UPDATE users SET revision = revision + 1;
 `,
+  `
+  -- Looking back is done with the habit as it is today, so nobody asks for the goals of the past any more.
+  DROP TABLE goals;
+`,
+  `
+  -- Whether attempts are shown next to the habit level.
+  UPDATE habits SET data = json_set(data, '$.attempts', json('false'));
+`,
 ];

@@ -60,7 +60,7 @@ struct Config {
 struct Progress {
   std::string id;
   Date date, start;
-  int completions = 0, setsToday = 0, streak = 0;
+  int completions = 0, setsToday = 0;
   int64_t last = 0;  // day number of the last completion, 0 if none
 };
 struct Session {

@@ -40,7 +40,7 @@ test('only the first step is needed: without a target every time is counted', as
   await expect(page.getByRole('tab', { name: /Target/ })).toContainText('What is your plan?');
   await expect(page.getByRole('tab', { name: /Remind/ })).toContainText('Should the puck remind you?');
   await app.button('Save habit').click();
-  await expect(app.row('Coffee')).toContainText('No target');
+  await expect(app.row('Coffee')).not.toContainText('(');
   await expect(page.getByText('No daily habits today'), 'nothing is open').toBeVisible();
 });
 
@@ -110,7 +110,7 @@ test('not too often: a limit instead of a goal', async ({ app, page }) => {
   await page.getByRole('spinbutton', { name: 'How often may it happen?' }).fill('2');
   await page.getByRole('combobox', { name: 'In which period?' }).selectOption('month');
   await app.button('Save habit').click();
-  await expect(app.row('Alcohol')).toContainText('At most 2 times a month');
+  await expect(app.row('Alcohol')).toContainText('Tick off (at most 2 times a month)');
   await expect(app.row('Alcohol')).toContainText('Not so far');
   await expect(page.getByText('No daily habits today'), 'it is not something to do').toBeVisible();
   await app.editHabit('Alcohol');
@@ -138,7 +138,7 @@ test('what was saved is shown again when editing', async ({ app, page }) => {
   await expect(page.getByRole('radio', { name: 'Every few days' })).toBeChecked();
   await page.getByRole('spinbutton', { name: 'Every few days' }).fill('5');
   await app.saveHabit();
-  await expect(app.row('Water the plants')).toContainText('Every 5 days');
+  await expect(app.row('Water the plants')).toContainText('every 5 days');
 });
 
 test('chosen things carry a check mark, not only a colour', async ({ app, page }) => {
@@ -149,7 +149,7 @@ test('chosen things carry a check mark, not only a colour', async ({ app, page }
   await expect(page.locator('.option', { hasText: 'Mind' }).first().locator('.chosen')).toBeHidden();
   await app.button('Cancel').click();
   await app.addFromLibrary('Body', 'Floss');
-  await expect(app.row('Floss').locator('.status')).toHaveText('Open today');
+  await expect(app.row('Floss')).toContainText('Open today');
 });
 
 test('the server’s objections are shown in words', async ({ app, page }) => {

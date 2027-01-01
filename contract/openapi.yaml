@@ -269,7 +269,7 @@ components:
       description: |
         The puck adds its own queued sessions on top. Offline, it starts again
         at zero when periodStart or date is no longer current.
-      required: [id, date, periodStart, completions, setsToday, streak, lastCompleted]
+      required: [id, date, periodStart, completions, setsToday, lastCompleted]
       properties:
         id:
           $ref: "#/components/schemas/Slug"
@@ -289,12 +289,6 @@ components:
           type: integer
           minimum: 0
           description: Sets done today that do not add up to a completion yet
-        streak:
-          type: integer
-          minimum: 0
-          description: |
-            Periods in a row in which the goal was met, 0 if there is no goal. With
-            atMost: finished periods in a row that stayed within it.
         lastCompleted:
           type: [string, "null"]
           format: date
@@ -394,7 +388,7 @@ components:
         parts. Only the first one is needed, the others may be empty.
 
         Track, what is recorded: name, kind, mode, unit, interval, stopOnMotion, endSignals
-        Target, what you aim for: goal, target, sets, trigger
+        Target, what you aim for: goal, target, sets, trigger, attempts
         Remind, how the puck helps: reminder
       required: [name, kind, goal, trigger, reminder, mode, target, unit, interval, sets, endSignals, stopOnMotion]
       properties:
@@ -464,6 +458,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Goal"
             - type: "null"
+        attempts:
+          type: boolean
+          description: |
+            Whether the web app shows attempts next to the habit level. Missing means
+            no. Only where somebody can fall short: with a target, several sets or an
+            interval. Nothing for a puck, every attempt is recorded anyway.
         stopOnMotion:
           type: boolean
           description: |
@@ -656,7 +656,7 @@ components:
         Everything that somebody has set up, as a backup or for moving. Not part
         of the device API. Importing it replaces the settings and the habits in it. Other habits go to the archive, and no entry of the log is ever
         deleted. Tokens are not in there, so pucks have to be connected again.
-      required: [format, version, settings, pucks, habits, goals]
+      required: [format, version, settings, pucks, habits]
       properties:
         format: { const: habitpuck/setup }
         version: { const: 1 }
@@ -691,21 +691,6 @@ components:
                     type: [array, "null"]
                     description: Ids of the pucks that show it, null for all of them
                     items: { type: string }
-        goals:
-          type: array
-          description: Every goal a habit has ever had. Old entries of the log are judged by the goal of their time.
-          items:
-            type: object
-            required: [id, from, sets, goal]
-            properties:
-              id:
-                $ref: "#/components/schemas/Slug"
-              from: { type: string, format: date }
-              sets: { type: integer, minimum: 1, maximum: 20 }
-              goal:
-                oneOf:
-                  - $ref: "#/components/schemas/Goal"
-                  - type: "null"
         sessions:
           type: array
           description: The log, if wanted

@@ -1,6 +1,7 @@
 // The logic of the web app that needs no page.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
+import type { Level } from '../shared/progress.ts';
 import { kinds } from '../ui/generated/library.ts';
 import type { Habit, HabitInput, Progress } from '../ui/src/common/api.ts';
 import {
@@ -9,6 +10,9 @@ import {
   amountText,
   goalText,
   kindText,
+  levelNote,
+  levelOfText,
+  levelOfYear,
   limitText,
   longDay,
   remindText,
@@ -16,7 +20,6 @@ import {
   signalText,
   standingText,
   stepsText,
-  streakText,
   t,
   targetText,
   trackText,
@@ -55,10 +58,10 @@ const progress = (x: Partial<Progress>): Progress => ({
   periodStart: '2027-01-20',
   completions: 0,
   setsToday: 0,
-  streak: 0,
   lastCompleted: null,
   ...x,
 });
+const level = (percent: number, withAttempts = percent): Level => ({ percent, withAttempts, periods: 30, full: 25 });
 const known = (id: string, name: string): Habit => ({ ...newHabit(), id, name });
 
 test('every kind belongs to one domain, and every domain has one', () => {
@@ -151,7 +154,9 @@ test('no target, often enough, or not too often', () => {
   assert.equal(limitText(twice, standingOf(twice, progress({ completions: 3 }), '2027-01-20')), '3× this week');
   const never = { times: 0, period: 'day' as const, atMost: true as const };
   assert.equal(limitText(never, standingOf(never, undefined, '2027-01-20')), '');
-  assert.equal(streakText(twice, 5), '');
+  assert.equal(levelNote({ goal: twice, attempts: false }, level(0), 6), 'Last time 6 days ago');
+  assert.equal(levelOfYear(twice, '2026'), 'of the weeks of 2026 were over your limit');
+  assert.equal(levelOfText(twice, 4), 'of the last 4 weeks were over your limit');
 });
 
 test('a cue finds the habit of that name', () => {
@@ -209,7 +214,14 @@ test('track, target and remind in words', () => {
   assert.equal(kindText(newHabit()), 'Other');
   assert.equal(goalText({ times: 3, period: 'day', days: [1] }), 'Mon, 3 times a day');
   assert.equal(signalText([]), 'visually');
-  assert.equal(streakText({ times: 1, period: 'week' }, 1), '', 'once is not a streak');
+  const weekly = { times: 1, period: 'week' as const };
+  assert.equal(levelNote({ goal: weekly, attempts: false }, level(87), 1), '');
+  assert.equal(levelNote({ goal: weekly, attempts: true }, level(60, 87), 1), '87% with attempts');
+  assert.equal(levelNote({ goal: null, attempts: false }, level(83), 0), 'on 25 of 30 days');
+  assert.equal(levelNote({ goal: weekly, attempts: false }, level(0), 45), 'Last time 45 days ago');
+  assert.equal(levelNote({ goal: weekly, attempts: false }, level(0), null), 'Not so far');
+  assert.equal(levelOfYear(weekly, '2026'), 'of your target in 2026');
+  assert.equal(levelOfText(null, 30), 'of the last 30 days');
   setLanguage('de');
   assert.deepEqual(words(), ['Körper, Dehnen', 'Zeit', 'Mo Fr, 2 Runden je 5 min, nach work', 'um 08:00 und 17:00']);
   assert.equal(goalText({ times: 1, period: 'day', every: 3 }), 'alle 3 Tage');

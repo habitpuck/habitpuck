@@ -1,3 +1,4 @@
+import type { Level } from '../../../shared/progress.ts';
 import type * as shared from '../../../shared/types.ts';
 import type { domains, kinds, modes } from '../../generated/library.ts';
 import { type Key, locales } from '../../generated/locales.ts';
@@ -42,6 +43,8 @@ export interface State {
   today: string;
   habits: Habit[];
   progress: Progress[];
+  /** How much of a habit each one is, and the day of its first entry. */
+  levels: Record<string, Level & { first: string | null }>;
   pucks: shared.Puck[];
   server: shared.ServerInfo;
 }

@@ -12,7 +12,7 @@ How the parts talk to each other. Whoever changes an interface changes these fil
 
 The files in [`examples/`](examples/) are test data for both sides. They must always match the schema. Habit names belong to the user and may contain any character.
 
-**For other programs:** `GET /api/export.json` and `GET /api/export.csv` return the whole log. Their fields are not described here yet and may still change until [M7](../docs/planning/roadmap.md#m7-outputs). Every other address under `/api/` that is not part of the device API belongs to the web app alone and changes without notice.
+**For other programs:** `GET /api/export.json` and `GET /api/export.csv` return the whole log. Their fields are explained in the [user guide](../docs/user/your-data.md). They become part of this contract with [M3](../docs/planning/roadmap.md#m3-looking-back). Every other address under `/api/` that is not part of the device API belongs to the web app alone and changes without notice.
 
 ## Versions
 

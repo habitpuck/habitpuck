@@ -4,6 +4,10 @@
 #include "app.h"
 
 Date App::today() const { return localDate(hal_.unixTime(), cfg_.tz); }
+int App::clock() const {
+  const int64_t utc = hal_.unixTime();
+  return utc ? int((utc + utcOffset(utc, cfg_.tz)) % 86400 / 60) : -1;
+}
 
 // Completions from the local queue, day by day. Sets that the server has counted as a rest take part.
 std::map<int64_t, int> App::queuedDays(const Habit& h, int& setsToday) const {
@@ -27,7 +31,6 @@ State App::state(const Habit& h) const {
   int64_t last = 0;
   for (auto& p : progress_) {
     if (p.id != h.id) continue;
-    st.streak = p.streak;
     last = p.last;
     if (dayNumber(p.start) == start) st.completions = p.completions;
   }

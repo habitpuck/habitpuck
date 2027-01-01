@@ -6,7 +6,7 @@ How we make sure that a change breaks nothing. Decided in [E-43](decisions.md#e-
 
 | Level | What | Where | Takes |
 |---|---|---|---|
-| Rules | Progress, habit level, time zones, rhythms, what a habit looks like in words, what virtual pucks store | `web/tests/progress.test.ts`, `habit.test.ts`, `look-back.test.ts`, `virtual.test.ts` | a second |
+| Rules | Progress, habit level, time zones, rhythms, what a habit looks like in words, what virtual pucks store | `web/tests/progress.test.ts`, `habit.test.ts`, `look-back.test.ts`, `order.test.ts`, `virtual.test.ts` | a second |
 | Server | Settings, database, updates from every earlier version, every route, refused input, the made-up year | `web/tests/config.test.ts`, `store.test.ts`, `api.test.ts`, `demo.test.ts` | a second |
 | Borders | Nobody imports what is not theirs, every table has one owner | `web/tests/modules.test.ts` | a second |
 | Contract | Examples, server, design and library agree on the same shapes and names | `web/tests/contract.test.ts` | a second |

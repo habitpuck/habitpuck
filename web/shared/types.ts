@@ -79,6 +79,8 @@ export interface HabitInput {
   target: number | null;
   sets: number;
   trigger: Trigger | null;
+  /** Show attempts next to the habit level. */
+  attempts: boolean;
 
   reminder: Reminder | null;
 
@@ -120,7 +122,6 @@ export interface ProgressItem {
   periodStart: string;
   completions: number;
   setsToday: number;
-  streak: number;
   lastCompleted: string | null;
 }
 export interface Capabilities {
@@ -170,8 +171,6 @@ export interface SetupFile {
   settings: Settings;
   pucks: Pick<Puck, 'id' | 'name' | 'board' | 'capabilities'>[];
   habits: Habit[];
-  /** Also those of the past, the log is read with them. */
-  goals: { id: string; from: string; sets: number; goal: Goal | null }[];
   /** Empty if the log stays at home. */
   sessions: (SessionInput & { puck: string | null })[];
 }

@@ -47,6 +47,7 @@ export const habit = (x: Partial<HabitInput> = {}): HabitInput => ({
   sets: 1,
   endSignals: ['sound', 'vibration'],
   stopOnMotion: false,
+  attempts: false,
   pucks: null,
   ...x,
 });

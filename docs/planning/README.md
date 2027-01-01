@@ -1,5 +1,7 @@
 # Planning
 
+Everything here serves [our mission](../what-is-habitpuck.md). Where the two contradict each other, the mission is right.
+
 | File | Answers |
 |---|---|
 | [requirements.md](requirements.md) | What should HabitPuck do, and what not? |

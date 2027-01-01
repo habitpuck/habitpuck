@@ -8,15 +8,21 @@ test.describe('with a year behind it', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Creative writing' })).toBeVisible();
     const days = page.locator('.calendar .look');
     await expect(days).toHaveCount(30);
+    await expect(page.locator('.level')).toContainText(/\d+%\s*of your target in the last 30 days/);
     await app.button('90 days').click();
     await expect(days).toHaveCount(90);
     await expect(app.button('90 days')).toHaveAttribute('aria-pressed', 'true');
+    await app.button('2026').click();
+    await expect(page.locator('.month')).toHaveCount(12);
+    await expect(page.locator('.level')).toContainText('of your target in 2026');
+    await app.button('Coffee').click();
+    await expect(page.locator('.results')).toContainText(/Coffee on \d+% of the days with Creative writing/);
     await app.button('Update habit settings').click();
     await expect(page.getByRole('tab', { name: /Track/ })).toBeVisible();
     await page.goBack();
     await expect(page.locator('.calendar')).toBeVisible();
     await page.goBack();
-    await expect(page.locator('.habits li')).toHaveCount(5);
+    await expect(page.locator('.habits li')).toHaveCount(7);
   });
 });
 
@@ -77,4 +83,31 @@ test('the library lists what is about to be added', async ({ app, page }) => {
   await app.button('Add 1 habit').click();
   await expect(app.row('Read')).toBeVisible();
   await expect(app.row('Floss')).toHaveCount(0);
+});
+
+test.describe('the order of habits', () => {
+  test.use({ settings: { HP_MODE: 'demo' } });
+  test('drag one by its dots, or use the arrow keys', async ({ app, page }) => {
+    await expect(app.row('Plank')).toBeVisible();
+    const order = async () => (await page.locator('.habits .what strong').allTextContents()).slice(0, 4);
+    await expect.poll(order).toEqual(['Creative writing', 'Plank', 'Meditation', 'Shoulder stretch']);
+
+    const grip = (name: string) => page.getByRole('button', { name: new RegExp(`^Move ${name}`) });
+    const from = await grip('Creative writing').boundingBox();
+    const to = await grip('Meditation').boundingBox();
+    if (!from || !to) throw new Error('no handle');
+    await page.mouse.move(from.x + 10, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 10, to.y + 30, { steps: 8 });
+    await expect(page.locator('.dragged')).toContainText('Creative writing');
+    await page.mouse.up();
+    await expect.poll(order).toEqual(['Plank', 'Meditation', 'Creative writing', 'Shoulder stretch']);
+
+    await grip('Creative writing').press('ArrowUp');
+    await expect(grip('Creative writing'), 'says where it is now').toHaveAccessibleName('Move Creative writing, 2 of 7');
+    await expect(grip('Creative writing'), 'and can go on').toBeFocused();
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect.poll(order, 'the server knows it').toEqual(['Plank', 'Creative writing', 'Meditation', 'Shoulder stretch']);
+  });
 });

@@ -181,7 +181,6 @@ void to_json(json& j, const Progress& p) {
        {"periodStart", p.start.iso()},
        {"completions", p.completions},
        {"setsToday", p.setsToday},
-       {"streak", p.streak},
        {"lastCompleted", p.last ? json(civilFromDays(p.last).iso()) : json(nullptr)}};
 }
 void from_json(const json& j, Progress& p) {
@@ -190,7 +189,6 @@ void from_json(const json& j, Progress& p) {
   p.start = parseDate(get(j, "periodStart", std::string()));
   p.completions = get(j, "completions", 0);
   p.setsToday = get(j, "setsToday", 0);
-  p.streak = get(j, "streak", 0);
   const std::string last = get(j, "lastCompleted", std::string());
   p.last = last.empty() ? 0 : dayNumber(parseDate(last));
 }

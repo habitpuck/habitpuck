@@ -15,8 +15,8 @@ jobs:
     name: Format, types, tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: scripts/check.sh
       - run: scripts/test-core.sh --coverage
@@ -25,13 +25,13 @@ jobs:
     name: In a browser
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm ci && npm --prefix web ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: what-went-wrong
@@ -44,14 +44,14 @@ jobs:
     runs-on: ubuntu-latest
     container: emscripten/emsdk:4.0.9
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: scripts/build-sim.sh
 
   image:
     name: Container starts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker compose up --build --detach --wait --wait-timeout 90
       - run: curl -fsS http://localhost:8080/ | grep HabitPuck
       - run: docker compose logs

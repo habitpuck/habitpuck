@@ -44,7 +44,7 @@ test('ready, go, and the question at the end: only a yes counts', async ({ app, 
     await page.waitForTimeout(3000); // the result closes by itself
   }
   await app.button('Log').click();
-  await expect(page.locator('.missed')).toContainText('60 s, not finished, does not count');
+  await expect(page.locator('.missed')).toContainText('60 s, not finished, an attempt');
 });
 
 test('several habits in a circle: a tap picks one, what is done takes its place in the log', async ({ app, page }) => {
@@ -105,7 +105,7 @@ test('works without Wi-Fi and sends everything later', async ({ app, page }) => 
   await expect(app.row('Floss')).toContainText('Done today', { timeout: 9000 });
 });
 
-test('a countdown stops when the puck is moved, too short does not count', async ({ app, page }) => {
+test('a countdown stops when the puck is moved, too short is an attempt', async ({ app, page }) => {
   await app.newHabit('Dead hang', ['Body', 'Strength'], 'Time');
   await page.getByText('Stop when the puck is moved').click();
   await app.step('Target');
@@ -113,6 +113,8 @@ test('a countdown stops when the puck is moved, too short does not count', async
   await app.choose('A fixed time');
   await page.getByRole('combobox', { name: 'Unit' }).selectOption('s');
   await page.getByRole('spinbutton', { name: 'How much' }).fill('60');
+  await page.getByText('Advanced').click();
+  await page.getByText('Include attempts in the habit level').click();
   await app.button('Save habit').click();
   await expect(app.row('Dead hang')).toBeVisible();
   await page.waitForTimeout(500);
@@ -122,8 +124,11 @@ test('a countdown stops when the puck is moved, too short does not count', async
   await app.button('Move the puck').click();
   await page.waitForTimeout(6000);
   await expect(app.row('Dead hang')).toContainText('Open today');
+  await app.row('Dead hang').locator('.row').click();
+  await expect(page.locator('.look-back')).toContainText('Not quite on1 day');
+  await expect(page.locator('.level')).toContainText('% with attempts');
   await app.button('Log').click();
-  await expect(page.locator('.missed')).toContainText('of 60 s, does not count');
+  await expect(page.locator('.missed')).toContainText('of 60 s, an attempt');
 });
 
 test('reminds at its time, and vibrates if asked to', async ({ app, page }) => {

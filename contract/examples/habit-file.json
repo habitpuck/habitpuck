@@ -14,6 +14,7 @@
       "interval": null,
       "sets": 1,
       "endSignals": ["sound", "vibration"],
+      "attempts": false,
       "stopOnMotion": true
     },
     {
@@ -31,6 +32,7 @@
       "interval": null,
       "sets": 1,
       "endSignals": ["sound", "vibration"],
+      "attempts": false,
       "stopOnMotion": false
     },
     {
@@ -45,6 +47,7 @@
       "interval": null,
       "sets": 1,
       "endSignals": [],
+      "attempts": false,
       "stopOnMotion": false
     }
   ]

@@ -1,5 +1,6 @@
 // Checks everything that comes in. What passes here has the shape of the contract.
 import { totalSeconds } from '../shared/interval.ts';
+import { canFallShort } from '../shared/progress.ts';
 import type {
   Announcement,
   Capabilities,
@@ -146,14 +147,14 @@ export function habitInput(v: unknown): HabitInput {
   need(int(b.sets, 1, 20), 'sets');
   const pucks = b.pucks ?? null;
   if (pucks !== null && !(listOf(pucks, 50, isSlug) && pucks.length)) throw new Invalid('pucks');
+  const way = { ...how(b), goal: aim, sets: b.sets as number };
   return {
     name: name(b.name),
     kind: b.kind as string,
-    goal: aim,
+    ...way,
     trigger: trigger(b.trigger),
     reminder: reminder(b.reminder),
-    ...how(b),
-    sets: b.sets as number,
+    attempts: b.attempts === true && canFallShort(way),
     pucks: pucks && [...new Set(pucks as string[])],
   };
 }
@@ -187,7 +188,6 @@ export function habitFile(v: unknown): HabitFile {
   };
 }
 
-const DATE = /^\d{4}-\d\d-\d\d$/;
 const PUCK = /^[a-z0-9]{1,40}$/;
 /** Everything that somebody has set up, see SetupFile in the contract. */
 export function setupFile(v: unknown): SetupFile {
@@ -213,17 +213,12 @@ export function setupFile(v: unknown): SetupFile {
     const input = habitInput({ ...fromAnyVersion(h), pucks: null });
     return { ...input, id: id(h.id), pucks: places, ...(h.archived === true ? { archived: true } : {}) };
   });
-  const goals = list(b.goals).map((x) => {
-    const g = raw(x);
-    if (!matches(g.from, DATE) || !int(g.sets, 1, 20)) throw new Invalid('setup');
-    return { id: id(g.id), from: g.from, sets: g.sets, goal: g.goal === null ? null : goal(g.goal) };
-  });
   const sessions = list(b.sessions ?? []).map((x) => {
     const { puck } = raw(x);
     if (!isSession(x) || x.mode === undefined || (puck !== null && !matches(puck, PUCK))) throw new Invalid('setup');
     return { ...x, puck };
   });
-  return { settings: settingsInput(b.settings), pucks, habits, goals, sessions };
+  return { settings: settingsInput(b.settings), pucks, habits, sessions };
 }
 
 export function isSession(v: unknown): v is SessionInput {

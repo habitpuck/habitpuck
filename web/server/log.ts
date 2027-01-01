@@ -1,7 +1,8 @@
 // The log: every finished set, once and for good. This is the only place that writes it, everything else is calculated from it.
 import { randomUUID } from 'node:crypto';
+import { addDays } from '../shared/calendar.ts';
 import { totalSeconds } from '../shared/interval.ts';
-import { type Days, goalAt, progressOf } from '../shared/progress.ts';
+import { type Level, LOOK_BACK, progressOf, recentLevel, type Tally, tallyOf } from '../shared/progress.ts';
 import type { Habit, ProgressItem, Session, SessionInput, SetupFile } from '../shared/types.ts';
 import type { Database } from './database.ts';
 import type { Habits } from './habits.ts';
@@ -76,28 +77,36 @@ export class Log {
   }
 
   /** Sets that met their target become completions, day by day. Leftover sets expire at midnight. */
-  private completions(user: string, h: Habit, today: string) {
-    const history = this.habits.goals(user, h.id);
-    const days: Days = new Map();
-    let setsToday = 0;
-    const counted = this.db.rows(
-      'SELECT local_day AS day, COUNT(*) AS n FROM sessions WHERE user_id = ? AND habit_id = ? AND finished = 1 AND value >= COALESCE(target, 0) GROUP BY local_day',
+  private tally(user: string, h: Habit): Tally & { left: (day: string) => number; first: string | null } {
+    const rows = this.db.rows(
+      `SELECT local_day AS day, COUNT(*) AS "all", SUM(finished = 1 AND value >= COALESCE(target, 0)) AS counted
+        FROM sessions WHERE user_id = ? AND habit_id = ? GROUP BY local_day ORDER BY local_day`,
       user,
       h.id,
-    );
-    for (const { day, n } of counted as unknown as { day: string; n: number }[]) {
-      const sets = (goalAt(history, day) ?? history[0])?.sets ?? h.sets;
-      days.set(day, Math.floor(n / sets));
-      if (day === today) setsToday = n % sets;
-    }
-    return { history, days, setsToday };
+    ) as unknown as { day: string; all: number; counted: number }[];
+    return {
+      ...tallyOf(rows, h.sets),
+      left: (day) => (rows.find((r) => r.day === day)?.counted ?? 0) % h.sets,
+      first: rows[0]?.day ?? null,
+    };
   }
   /** Where every active habit stands today. */
   progress(user: string): ProgressItem[] {
     const today = this.settings.today(user);
     return this.habits.all(user).map((h) => {
-      const { days, setsToday, history } = this.completions(user, h, today);
-      return { id: h.id, setsToday, ...progressOf(days, history, today) };
+      const { done, left } = this.tally(user, h);
+      return { id: h.id, setsToday: left(today), ...progressOf(done, h.goal, today) };
     });
+  }
+  /** How much of a habit each active one is, and since when there is anything to look at. */
+  levels(user: string): Record<string, Level & { first: string | null }> {
+    const today = this.settings.today(user);
+    const from = addDays(today, 1 - LOOK_BACK);
+    return Object.fromEntries(
+      this.habits.all(user).map((h) => {
+        const tally = this.tally(user, h);
+        return [h.id, { ...recentLevel(tally, h.goal, from, today), first: tally.first }];
+      }),
+    );
   }
 }

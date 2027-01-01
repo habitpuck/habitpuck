@@ -4,9 +4,10 @@ test('the first puck: says hello with a code, shows what it can do, then offers 
   await expect(page.getByRole('heading', { name: 'Set up your first puck' })).toBeVisible();
   await expect(app.button('Connect puck')).toBeDisabled();
   await expect(page.getByLabel('Board').locator('option')).toHaveText([
-    'Waveshare AMOLED 1.75',
+    'M5Stack StopWatch',
     'Waveshare LCD 1.85B',
     'Elecrow CrowPanel 1.46',
+    'Waveshare AMOLED 1.75',
   ]);
   await app.button('Start virtual puck').click();
   await expect(page.getByText(/Its display shows \d{4}/)).toBeVisible();

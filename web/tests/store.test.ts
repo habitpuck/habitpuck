@@ -110,7 +110,8 @@ test('a setup moves to another instance: what is in the file wins, nothing is lo
     ],
   );
   assert.equal(other.log.list(USER).length, 2, 'both logs, and no entry twice');
-  assert.deepEqual(other.log.progress(USER), s.log.progress(USER), 'the goals of the past came along');
+  assert.deepEqual(other.log.progress(USER), s.log.progress(USER));
+  assert.deepEqual(other.log.levels(USER), s.log.levels(USER));
 });
 
 test('several writes succeed or fail together', () => {
@@ -214,9 +215,7 @@ test('ticked off in the browser: a whole interval timer, or whatever the target 
 
 test('a database from every earlier version is brought up to date', () => {
   const s = freshStore();
-  s.database.sql.exec(
-    'PRAGMA foreign_keys = OFF; DROP TABLE sessions; DROP TABLE goals; DROP TABLE habits; DROP TABLE devices; DROP TABLE users;',
-  );
+  s.database.sql.exec('PRAGMA foreign_keys = OFF; DROP TABLE sessions; DROP TABLE habits; DROP TABLE devices; DROP TABLE users;');
   s.database.sql.exec(`${MIGRATIONS[0]}; ${MIGRATIONS[1]}; PRAGMA user_version = 2;
     INSERT INTO users (id, timezone, sound) VALUES ('u1', 'Europe/Berlin', 0);
     INSERT INTO devices VALUES ('sim', 'u1', 'Simulator', 'x', 'sim', '0', 80, null);
@@ -245,7 +244,6 @@ test('a database from every earlier version is brought up to date', () => {
   assert.deepEqual(read.reminder, { times: ['17:00'], text: null, signals: ['sound', 'vibration'] });
   assert.deepEqual(read.endSignals, ['sound', 'vibration']);
   assert.deepEqual([floss.mode, floss.stopOnMotion, violin.stopOnMotion], ['motion', false, true], 'counting by motion is a mode now');
-  assert.deepEqual(s.habits.goals(USER, 'read'), [{ from: '2026-12-01', sets: 1, goal: { times: 1, period: 'day' } }]);
   assert.deepEqual([violin.mode, violin.target, violin.endSignals], ['countdown', 600, ['sound', 'vibration']], 'a time set beforehand');
   const [played] = s.log.list(USER);
   assert.deepEqual([played.value, played.mode, played.unit, played.finished], [640, 'countdown', null, true]);

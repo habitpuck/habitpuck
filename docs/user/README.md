@@ -1,12 +1,15 @@
 # Using HabitPuck
 
+What it is for, and what you can expect from it: [our mission](../what-is-habitpuck.md).
+
 > **Draft.** These pages describe how HabitPuck is meant to work. The web app and the virtual puck work. The real puck, connecting it over USB, charts and MQTT are not there yet. Every page says from which [milestone](../planning/roadmap.md) on it applies.
 
 1. [Install](installation.md): start the container
 2. [First steps](getting-started.md): set up a puck and pick your habits
 3. [Use the puck](using-the-puck.md): do sets and tick them off
 4. [Home Assistant](home-assistant.md): see the state and build automations
-5. [Supported hardware](hardware.md): which devices work
+5. [Your data](your-data.md): CSV, JSON and live data for your own analysis
+6. [Supported hardware](hardware.md): which devices work
 
 **You need**
 - a computer or home server with Docker. For the virtual puck that is all

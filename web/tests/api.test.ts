@@ -235,11 +235,13 @@ test('the web server itself', async () => {
   assert.equal((await send('application/json', `"${'x'.repeat(1_000_001)}"`)).status, 413);
 });
 
-test('the goals of a habit can be asked for, with the day from which they applied', async () => {
-  const { id } = (await call('POST', '/api/habits', habit({ name: 'Goals' }))).body;
-  const day = (await state()).today;
-  assert.deepEqual((await call('GET', `/api/habits/${id}/goals`)).body, [{ from: day, sets: 1, goal: { times: 1, period: 'day' } }]);
-  assert.equal((await call('GET', '/api/habits/nobody/goals')).status, 404);
+test('the state tells how much of a habit each one is, a puck does not get to know', async () => {
+  const { id } = (await call('POST', '/api/habits', habit({ name: 'Level', target: null, mode: 'check' }))).body;
+  const other = (await call('POST', '/api/habits', habit({ name: 'No goal', goal: null, target: null, mode: 'check' }))).body.id;
+  await call('POST', `/api/habits/${id}/sessions`);
+  const { levels, progress } = (await call('GET', '/api/state')).body;
+  assert.deepEqual([levels[id].percent, levels[other].percent], [3, 0], 'one of thirty days');
+  assert.ok(progress.every((p: object) => !('level' in p)));
 });
 
 test('the first setup, and a mode with data of its own without a restart', async () => {

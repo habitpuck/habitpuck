@@ -38,7 +38,7 @@ test('six simple habits: one tap each', async ({ app, page }) => {
     await app.tap(...segment(n, 6));
     await app.tap(0.5, 0.3); // on to the next
   }
-  await expect(page.locator('.status.done, .status.free', { hasText: 'today' })).toHaveCount(3, { timeout: 9000 });
+  await expect(page.locator('.habits li', { hasText: /Done today|[1-9]× today|[1-9] of \d+ today/ })).toHaveCount(3, { timeout: 9000 });
 });
 
 test('six with a target and a reminder: each says what you want to hear', async ({ app, page }) => {

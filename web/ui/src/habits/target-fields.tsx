@@ -1,5 +1,6 @@
 // The second tab, optional: what for, how often, how much, and what starts it.
 import { useState } from 'preact/hooks';
+import { canFallShort } from '../../../shared/progress.ts';
 import type { Capabilities, Goal, Habit, HabitInput } from '../common/api.ts';
 import { NumberField, Options, SignalFields, Tick } from '../common/fields.tsx';
 import { Icon } from '../common/look.tsx';
@@ -270,6 +271,17 @@ export function TargetFields({ h, set, can, others }: Props & { can: Capabilitie
       )}
       {aim === 'do' && (h.mode === 'count' || wayOf(h.mode) === 'time') && <Amount key={wayOf(h.mode)} h={h} set={set} can={can} />}
       {aim === 'do' && <Cue h={h} set={set} others={others} />}
+      {canFallShort(h) && (
+        <details class="more" open={h.attempts}>
+          <summary>{t('web.target.advanced')}</summary>
+          <div>
+            <Tick checked={h.attempts} set={(attempts) => set({ ...h, attempts })}>
+              {t('web.target.attempts')}
+            </Tick>
+            <p class="hint">{t('web.target.attemptsHint')}</p>
+          </div>
+        </details>
+      )}
     </>
   );
 }

@@ -91,17 +91,7 @@
 **Proposed, reminders decided in E-36.** We take the cue per habit, reminders at a time, support for the return after a miss, forgiving streaks, the week as a ring and the progress of the day. We leave out countdowns to a "finished" habit, stronger reminders after misses, points and penalties, and the claim that phones drain the mind. All reasons with sources: [research](https://github.com/habitpuck/research/blob/main/decisions.md).
 
 ## E-25 Streaks are optional
-**Decided, 2026-12-31.** Whoever does not want streaks never sees one, neither on the puck nor in the browser. With streaks on, the user chooses what a missed day does:
-
-| Setting | Effect |
-|---|---|
-| `off` | no streaks anywhere |
-| `pause` | one missed scheduled day pauses the streak, two in a row end it. The missed day does not add to the number |
-| `strict` | one missed scheduled day ends it |
-
-**Decided, 2026-12-31:** every habit can have its own setting. Without one it follows the general setting. **Proposed:** the general setting starts as `pause`. The research speaks for the forgiving variant ([evidence](https://github.com/habitpuck/research/blob/main/evidence.md#streaks)). It only concerns daily goals. Weekly and monthly goals already have slack, their streak ends with a missed period in both variants.
-
-This does not soften E-20: whether a day counts is decided by the target as before.
+**Replaced by [E-70](#e-70-habit-level-instead-of-streaks).** The plan was a setting with *off*, *pause* and *strict*. Now there are no streaks at all.
 
 ## E-26 One choice gives kind and area
 **Replaced by [E-39](#e-39-three-axes-domain-first) on the same day.** What stays: HabitPuck is for all kinds of habits, not mainly for exercise. The mode `reps` is called `count`, since pages and glasses are counted too. Several rounds in a row are possible but hidden behind a checkbox in the form.
@@ -174,7 +164,7 @@ There is no general window for all habits: it would only save a few clicks and b
 **Proposed:** it is a short list from all domains, not a catalogue. The names are translated when you add them, after that they are yours.
 
 ## E-38 The first three boards
-**Decided, 2026-12-31.** Firmware is planned for the three boards the maintainer has bought: AMOLED 1.75, LCD 1.85B and CrowPanel 1.46. All others are off the list for now, the M5Stack StopWatch included. Facts: [hardware.md](hardware.md).
+**Decided, 2026-12-31, extended by [E-71](#e-71-four-boards-and-the-stopwatch-is-back).** Firmware is planned for the three boards the maintainer has bought: AMOLED 1.75, LCD 1.85B and CrowPanel 1.46. All others are off the list for now, the M5Stack StopWatch included. Facts: [hardware.md](hardware.md).
 
 **Proposed** is the order:
 
@@ -304,7 +294,7 @@ It came before the views of M3, because they would have doubled the size of the 
 **Decided, 2027-01-01.** There are two kinds of files, because sharing and moving are different things.
 
 - **Habits to share** (`HabitFile`, E-37) stay as they are: without ids, always added.
-- **The whole setup** (`SetupFile`) holds everything someone has set up, the log only if wanted. It brings ids and the history of goals along, otherwise the log would no longer fit to it.
+- **The whole setup** (`SetupFile`) holds everything someone has set up, the log only if wanted. It brings ids along, otherwise the log would no longer fit to it.
 
 **Proposed: an import never destroys anything.** What is in the file wins. Habits that are not in it go to the archive. Entries of the log are only ever added, and none of them twice. So there is no question to ask, and the wrong file is no disaster.
 
@@ -382,6 +372,8 @@ Everything that lets you arrange a puck yourself comes later, above all pages by
 With eight, long names are also cut off more often. This is **calculated, not tried**. In development mode the virtual puck can switch between both, and the real answer comes from a finger on the three boards ([question 20](open-questions.md)).
 
 **Proposed for the single thing:** the whole display is the button, the number is in the middle, and the result needs no screen of its own. Undo is there for five seconds. Movements within three seconds count as one, because a door opens and closes.
+
+**Changed on 2027-01-01:** below the number stood "today", which told nobody anything. Without a target the puck now shows the time there, in 24 hours and without seconds. A target or a limit still has priority. The number starts again at midnight, the [guide](../user/using-the-puck.md) says so.
 
 ## E-59 USB once, Wi-Fi from then on
 **Decided, 2027-01-01:** a puck is set up on a cable, at the computer that shows the web app. **Proposed** is the order, all of it in one go:
@@ -475,7 +467,7 @@ Every day is measured by the target it had then, as it is for streaks. Before th
 ## E-68 What we take from the community
 **Proposed, 2027-01-01.** Three discussions on Reddit were evaluated, the details are in the [research repo](https://github.com/habitpuck/research/blob/main/voices.md). Much of it is built already. New are:
 
-- **The history holds.** Goals are stored with the day from which they apply, and streaks use that. So does the calendar of a habit (R-14).
+- **The history holds.** Goals were stored with the day from which they applied. Taken back in [E-70](#e-70-habit-level-instead-of-streaks): the past is read with the habit of today (R-14).
 - **No ticking in calendars** (R-15). Large grids invite mistakes.
 - **A dark look** for the web app (G-08). For some eyes it is not a matter of taste.
 - **No care needed**, and never how much time is left. Both are rules now, see [Tone](requirements.md#tone).
@@ -486,3 +478,70 @@ Every day is measured by the target it had then, as it is for streaks. Before th
 - **Restarts on Mondays.** The welcome comes on whatever day somebody returns (P-13).
 - **Packs such as "eight for your back".** They would bring back the gym. Whoever wants to share a set can already do so as a file (K-08).
 - **Swapping an exercise** as a feature of its own. Archive one habit and add another, the log keeps both.
+
+## E-69 The mission decides
+**Decided, 2027-01-01.** The maintainer wrote down what HabitPuck is: [our mission](../what-is-habitpuck.md). Its core is not up for discussion. Whatever does not serve it goes, or is a different product. That holds for plans and for what is already built.
+
+**What goes:**
+
+- **The import from other trackers.** It was proposed because the research counts it among the [selling points](https://github.com/habitpuck/research/blob/main/voices.md). That may be so, but HabitPuck is where a log begins. Our own files can still be read: the backup ([E-53](#e-53-the-whole-setup-as-a-file)) and habits that somebody shares ([E-37](#e-37-sharing-habits-and-a-library)).
+- **The hint about too many habits.** Nobody asked for that advice.
+
+**What moves up:**
+
+- **Export.** CSV and JSON are a must now, and their fields become part of the contract in M3 instead of M7. This changes the order of [E-48](#e-48-the-log-is-a-database-and-the-web-app-evaluates-it), where all exports came after the views. MQTT and Home Assistant need no hardware and can be built next to M4.
+- **The habit level** ([E-70](#e-70-habit-level-instead-of-streaks)), in place of streaks.
+
+**What stays:**
+
+- **Interval timers** ([E-47](#e-47-interval-timers)). They are special, but where they help, they save a device: 60 seconds of plank, 60 seconds of dead hang, two rounds. Writing for 15 minutes does not need them, that is a countdown. They do not grow.
+- **The phone as a puck** ([E-55](#e-55-the-phone-as-a-puck)). The mission is about one thing with one job, not about what it is made of. An old phone or a hacked Kindle is fine if somebody brings the software. We build for ESP32 only, for now.
+
+**Nothing comes in from outside.** HabitPuck sends data, but no other program can trigger anything in it, also not Home Assistant when the toothbrush stops. What counts comes from a puck, including its own motion sensor, or from you in the web app.
+
+## E-70 Habit level instead of streaks
+**Decided, 2027-01-01.** There are no streaks any more, not as a number, not as a setting and not as "the longest one". Days in a row say nothing about something you want to do every three days. They also forget everything before the last gap: 59 of 60 days with a miss yesterday would be a streak of nothing.
+
+What counts is how much of a habit something is, from 0 to 100%. We call it the **habit level**, in German *Gewohnheitsgrad*. It is what was done, divided by what was due, in the last 30, 60 or 90 days. The rules are in [looking-back.md](looking-back.md#habit-level).
+
+**One word for both directions.** For a habit to avoid, the level says how much of the time it went over the limit. Sugar every day is 100% habit, and that is the truth. Building one means the number goes up, breaking one means it goes down. So nobody needs a second word, and the number is never good or bad by itself.
+
+**The past is read with the habit as it is today.** Whoever wrote 1000 words a day for two months and now wants to do it once a week sees the two months as weeks. HabitPuck does not remember former goals. This takes back R-14 as it was, and the table with the goals of the past is gone.
+
+It concerns *how often*. A set that reached its target stays done when the target grows. Somebody who goes from 60 to 90 seconds of plank would otherwise lose the whole habit for getting better.
+
+**Without a target,** it is on how many days it happened: coffee on 25 of 29 days is 86%. Next to it is the share of weeks, because playing the piano every Sunday is 14% of the days and 100% of the weeks.
+
+**Attempts are honoured.** Four of five pull-ups are not five, but they are not nothing either. So they are called an attempt, on the puck, in the log and in the calendar, and no longer something that "does not count". Whoever wants to sees them next to the habit level: *55%, 62% with attempts*. The large number stays the one to go by, the small one shows what is already there. It is an option per habit, under *Target*, *Advanced*, and off at first. The data is the same either way, attempts are always recorded.
+
+**Proposed:**
+
+- Two of three rounds are an attempt as well, and so is a "no" to "Did you finish?".
+- An attempt of today does not show in the small number until tomorrow, because today can still work out.
+- A new habit starts low and grows. After three days it is at 10%, because three days are not a habit yet.
+- At least three weeks or months go into it, otherwise one month would be all or nothing.
+- No names for the numbers. That 80 to 90% is a habit and everything above is an obsession is a good joke, but in the app it would be a verdict. And no study we know says where a habit begins.
+- The puck gets to see none of it. It is about today.
+
+*Left the device API without a new version:* `streak`. No real puck exists yet, and the virtual one comes with the same image.
+
+## E-71 Four boards, and the StopWatch is back
+**Decided, 2027-01-01.** The maintainer has ordered the hardware for the prototypes. In the order of their importance: M5Stack StopWatch, LCD 1.85B, CrowPanel 1.46, AMOLED 1.75. Facts and links: [hardware.md](hardware.md).
+
+The StopWatch is what the mission describes: one finished thing with battery, case and magnets, and it can vibrate. That brings back the signal we had to give up in [E-38](#e-38-the-first-three-boards).
+
+**Proposed: we begin with the one that comes last in the list.** The StopWatch will probably arrive last. The AMOLED 1.75 is there in a week and has the same display with the same controller, so it is where the work for the StopWatch starts. The CrowPanel arrives in the same week, but its display driver is uncertain, and it can do the least.
+
+## E-72 Looking back gets the whole width
+**Decided, 2027-01-01,** after a first look at the demo data:
+
+- **The page of a habit** has its numbers on top and the calendar below, two months side by side. 30, 60 and 90 days are joined by calendar years, with twelve small months and the habit level of each.
+- **Other habits can be laid over the calendar,** to see what goes together.
+- **The list** has one line per habit for everything that is planned, with a bell if there is a reminder, and the habit level of the last 30 days as its only column. What is open today is for the puck. If there is no level yet, the list says when it was last.
+- **The order changes by hand:** every habit has two rows of dots to drag it by. On the keyboard the arrow keys do the same. The entries in the menu are gone.
+
+**Proposed:**
+
+- Up to three other habits, as small marks below each day. Each has a place, a shape and a colour of its own, because the colours of the domains repeat too often.
+- Next to them a sentence that can be checked by counting: "Coffee on 94% of the days with Creative writing, and on 54% of the others". Only from five days on either side, and with the note that this is not a cause.
+- A year begins with the month of the first entry. A week belongs to the month in which it ends.

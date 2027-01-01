@@ -35,14 +35,15 @@ button.link { background: none; padding: 0; text-decoration: underline; text-und
 
 :root { --drawer: clamp(360px, 32vw, 560px); }
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
-main { padding: 28px max(60px, 4vw) 64px clamp(20px, 4vw, 64px); max-width: 1120px; width: 100%; margin-inline: auto; container-type: inline-size; }
+main { padding: 28px max(60px, 4vw) 64px clamp(20px, 4vw, 64px); max-width: 1240px; width: 100%; margin-inline: auto; container-type: inline-size; }
 .loading { padding: 80px; }
-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: clamp(28px, 5vh, 56px); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: -16px; margin-bottom: clamp(28px, 5vh, 56px); }
 .brand { font-size: 1.15rem; margin-right: auto; padding-right: 20px; }
 nav button { background: none; padding: 8px 16px; color: var(--steel); }
 nav button[aria-current] { background: var(--ink); color: var(--chalk); }
 .title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .title:not(:first-child) { margin-top: 44px; }
+.title.end { position: relative; justify-content: flex-end; }
 section > h2 { margin: 44px 0 12px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .sticky { position: sticky; bottom: 0; z-index: 1; padding: 14px 0; background: var(--floor); }
@@ -86,23 +87,34 @@ summary { cursor: pointer; }
 .ways strong { font-size: 1.25rem; margin-top: 10px; }
 .another { margin-top: 52px; }
 
-/* Track, target and remind are the columns of the table. */
+/* What is planned on the left, how much of a habit it is on the right. */
 .list li { display: flex; align-items: center; gap: 4px; border-top: 2px solid var(--line); }
 .list li:last-child { border-bottom: 2px solid var(--line); }
-.row { flex: 1; min-width: 0; display: grid; grid-template-columns: 64px minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(120px, 0.9fr); align-items: center; gap: 4px 20px; padding: 14px 0; background: none; border-radius: 0; text-align: left; font-weight: 400; line-height: 1.3; }
+.row, .list-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 380px); gap: 4px 20px; }
+.row { flex: 1; min-width: 0; align-items: center; padding: 14px 0; background: none; border-radius: 0; text-align: left; font-weight: 400; line-height: 1.3; }
 .row.plain { display: flex; }
-.row.plain small, .cell small { display: block; }
+.row.plain small, .what small { display: block; }
 .row strong { font-size: 1.12rem; }
-.list-head { display: grid; grid-template-columns: 64px minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(120px, 0.9fr); gap: 20px; padding: 0 48px 8px 0; font-weight: 700; }
+.list-head { padding: 0 48px 8px 0; font-weight: 700; }
+.list-head.sortable { padding-left: 30px; }
 .list-head span:first-child { grid-column: 1 / 3; }
+.list-head small { font-weight: 400; }
 .cell { min-width: 0; overflow-wrap: anywhere; }
-.cell.none { color: var(--steel); }
-.cell .signalled { display: flex; align-items: center; gap: 6px; }
-.status { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-.status small { display: block; font-weight: 400; }
-.status-mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
-.status.done .status-mark { background: var(--ink); color: var(--chalk); }
-.status:not(.done) .status-mark .icon { width: 26px !important; height: 26px !important; color: var(--steel); }
+.reminds { display: inline-block; vertical-align: -3px; margin-left: 8px; color: var(--steel); }
+.how { display: grid; grid-template-columns: 3.4em minmax(60px, 1fr) minmax(0, 10em); align-items: center; gap: 4px 14px; }
+.how > small:first-child { grid-column: 1 / -1; }
+.bar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 4px; }
+.bar .tried { background: repeating-linear-gradient(135deg, var(--steel) 0 2px, transparent 2px 5px); }
+/* Two rows of dots to take a habit by. */
+.grip { flex: none; width: 32px; height: 56px; padding: 0; margin-left: -6px; justify-content: center; border-radius: 10px; background: none; color: var(--steel); cursor: grab; touch-action: none; }
+.grip:hover { color: var(--ink); background: var(--paper); }
+.grip:active { transform: none; cursor: grabbing; }
+.dragged { position: relative; z-index: 2; background: var(--chalk); border-radius: 14px; border-color: transparent !important; box-shadow: 0 10px 34px rgb(16 24 43 / 0.22); }
+.dragged .grip { background: none; color: var(--ink); }
+.dragged, .dragged * { cursor: grabbing; user-select: none; }
+.aside { user-select: none; }
+@media (prefers-reduced-motion: no-preference) { .aside { transition: transform 0.16s ease-out; } }
 .menu { position: relative; }
 .menu summary { list-style: none; padding: 11px; border-radius: 50%; color: var(--steel); }
 .menu summary::-webkit-details-marker { display: none; }
@@ -118,10 +130,8 @@ summary { cursor: pointer; }
 @container (max-width: 760px) {
   .list-head { display: none; }
   .row { grid-template-columns: 64px minmax(0, 1fr); padding: 18px 0; }
-  .row > .cell:not(.what), .row > .status { grid-column: 2; }
-  .cell[data-step] { display: grid; grid-template-columns: 5.4em 1fr; }
-  .cell[data-step]::before { content: attr(data-step); font-weight: 700; }
-  .cell[data-step] small { grid-column: 2; }
+  .row > .how { grid-column: 2; grid-template-columns: 3.4em minmax(0, 1fr); }
+  .how > small:not(:first-child) { grid-column: 2; }
 }
 
 /* --- the page of a habit ------------------------------------------------------ */
@@ -129,12 +139,38 @@ summary { cursor: pointer; }
 .back::before { content: "\2039"; font-size: 1.3em; line-height: 0.8; }
 .habit-page .title { margin-top: 36px; }
 .habit-page .tabs { margin: 0; }
-.look-back { display: grid; grid-template-columns: minmax(0, 460px) minmax(180px, 1fr); gap: 28px 48px; align-items: start; }
-.calendar { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.calendar th { font-weight: 400; color: var(--steel); padding-bottom: 6px; }
-.calendar td { padding: 3px; }
+.look-back { display: grid; gap: 32px; }
+.look-back dl { display: flex; flex-wrap: wrap; align-items: start; gap: 18px 52px; }
+.look-back dt { color: var(--steel); }
+.look-back dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.look-back .level { flex: 0 1 auto; }
+.look-back .level strong { margin-right: 14px; font: 700 2.6rem/1.15 "Unbounded", sans-serif; letter-spacing: -0.03em; }
+.look-back .level small { font-size: 1.05rem; white-space: nowrap; }
+.look-back .level span { display: block; font-size: 1rem; font-weight: 400; }
+.compare h2, .month h2 { font-size: 1.05rem; margin: 0; }
+.compare { display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { padding: 6px 14px; }
+.chips [aria-pressed="true"] { background: var(--ink); color: var(--chalk); }
+.chips :disabled { opacity: 0.45; }
+.results { display: grid; gap: 6px; }
+.results li { display: flex; align-items: baseline; gap: 10px; }
+.calendar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px clamp(28px, 6cqw, 72px); align-items: start; }
+.month h2 { display: flex; justify-content: space-between; }
+.month .bar { margin: 8px 0 12px; }
+.month h2 + table { margin-top: 12px; }
+.month table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.month th { font-weight: 400; color: var(--steel); padding-bottom: 6px; }
+.month td { padding: 3px; vertical-align: top; }
+/* A habit to compare with: a place and a shape of its own below the day. Hollow is an attempt. */
+.marks { display: flex; justify-content: center; gap: 5px; height: 12px; margin-top: 4px; }
+.mark { --m: var(--domain-mind); flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--m); border: 2px solid var(--m); }
+.mark.slot-1 { --m: var(--domain-social); border-radius: 1px; }
+.mark.slot-2 { --m: var(--domain-practical); border-radius: 1px; transform: rotate(45deg) scale(0.86); }
+.mark.part { background: none; }
+.mark.none { visibility: hidden; }
+.chips .mark { border-color: var(--chalk); }
 .look { position: relative; display: grid; place-items: center; width: 100%; max-width: 52px; aspect-ratio: 1; margin: auto; border-radius: 50%; color: var(--steel); line-height: 1; }
-.look small { position: absolute; top: 4px; font-size: 0.68rem; color: inherit; }
 .look.full { background: var(--ink); color: var(--chalk); font-weight: 700; box-shadow: inset 0 0 0 5px var(--c); }
 .look.part { box-shadow: inset 0 0 0 3px var(--c); color: var(--ink); }
 .look.today { outline: 3px solid var(--ink); outline-offset: 1px; }
@@ -144,10 +180,18 @@ summary { cursor: pointer; }
 .legend .look { width: 26px; }
 .legend .look.full { box-shadow: inset 0 0 0 3px var(--c); }
 .legend .look .icon { position: static; }
-.look-back dl { display: grid; gap: 18px; }
-.look-back dt { color: var(--steel); }
-.look-back dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
-@container (max-width: 760px) { .look-back { grid-template-columns: minmax(0, 1fr); } }
+/* A whole year: the same days, only smaller. */
+.calendar.year { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 32px 36px; }
+.year th { font-size: 0.72rem; }
+.year td { padding: 2px; }
+.year .look { max-width: 30px; font-size: 0.78rem; }
+.year .look .icon { display: none; }
+.year .look.full { box-shadow: inset 0 0 0 3px var(--c); }
+.year .look.part { box-shadow: inset 0 0 0 2px var(--c); }
+.year .look.today { outline-width: 2px; }
+.year .marks { gap: 2px; height: 8px; margin-top: 2px; }
+.year .mark { width: 7px; height: 7px; border-width: 1.5px; }
+@container (max-width: 760px) { .calendar:not(.year) { grid-template-columns: minmax(0, 1fr); } }
 
 /* --- log -------------------------------------------------------------------- */
 .missed .disc { filter: grayscale(1); opacity: 0.6; }
@@ -172,7 +216,7 @@ time { font-variant-numeric: tabular-nums; color: var(--steel); padding-inline: 
 .code { font: 700 2.3rem/1 "Unbounded", sans-serif; background: var(--ink); color: var(--chalk); width: 178px; height: 178px; border-radius: 50%; display: grid; place-content: center; flex: none; box-shadow: inset 0 0 0 15px var(--groove); }
 
 /* --- forms --------------------------------------------------------------------- */
-.form { display: grid; gap: 28px; max-width: 860px; }
+.form { display: grid; gap: 28px; }
 section > .form { margin-top: 28px; }
 .form-head { overflow-anchor: none; display: flex; align-items: center; gap: 28px; }
 /* A large name with a pencil. As a field it has the same size, so nothing jumps. */

@@ -28,9 +28,13 @@ export function Name({ name, placeholder = '', set, live, ask = 0 }: Props) {
     dropped.current = false;
     setDraft(name);
   };
+  /** The first time the field is open already, and somebody may be typing. */
+  const asked = useRef(ask);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when somebody asks for it
   useEffect(() => {
-    if (ask) open();
+    if (ask === asked.current) return;
+    asked.current = ask;
+    open();
   }, [ask]);
   useLayoutEffect(() => {
     if (!editing) return;

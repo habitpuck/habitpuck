@@ -22,7 +22,7 @@ In the web app: **Log**, then **Download CSV**. Or from a terminal:
 curl -o habitpuck.csv https://habitpuck.example.org/api/export.csv
 ```
 
-You always get the whole log, newest first, one line for each time you did something:
+You always get the whole log, newest first, one line for each habiton, each time you did something:
 
 ```text
 day,finished_at,habit_id,habit,value,unit,target,counts,ended_by,puck
@@ -38,7 +38,7 @@ day,finished_at,habit_id,habit,value,unit,target,counts,ended_by,puck
 | `target` | what it had to reach at that time. Empty if there was no target |
 | `counts` | 1 if it counts, 0 if it was too little or not finished |
 | `ended_by` | `user` by hand, `target` when the time was up, `motion` when the puck was moved |
-| `puck` | its name of today. Empty if the entry was made in the browser, or the puck is gone |
+| `puck` | its name of today. Empty if the habiton was logged in the browser, or the puck is gone |
 
 ## JSON, for programs
 
@@ -64,7 +64,7 @@ Both return a list with the same fields:
 }
 ```
 
-`mode` says how it was recorded: `check`, `motion`, `count`, `countdown`, `stopwatch` or `interval`. `value` is in seconds for the last three. `finished` is the answer to "Did you finish?". An entry counts if `finished` is true and `value` reaches `target`, or if there is no target. `id` is unique, so you can fetch the log again without having anything twice.
+`mode` says how it was recorded: `check`, `motion`, `count`, `countdown`, `stopwatch` or `interval`. `value` is in seconds for the last three. `finished` is the answer to "Did you finish?". A habiton counts if `finished` is true and `value` reaches `target`, or if there is no target. `id` is unique, so you can fetch the log again without having anything twice.
 
 For example, how many minutes you did something in January:
 
@@ -84,7 +84,7 @@ curl https://habitpuck.example.org/api/state
 | `today` | the current day in your time zone |
 | `habits` | every habit with its settings |
 | `progress` | for each habit: `completions` in the current period, `lastCompleted` |
-| `levels` | for each habit the [habit level](getting-started.md#3-how-is-it-going) of the last 30 days: `percent`, `withAttempts`, how many `periods` went into it, `full` ones among them, and the day of the `first` entry |
+| `levels` | for each habit the [habit level](getting-started.md#3-how-is-it-going) of the last 30 days: `percent`, `withAttempts`, how many `periods` went into it, `full` ones among them, and the day of the `first` habiton |
 | `pucks` | for each puck: name, `battery` in percent, `lastSync` |
 | `server` | mode and settings |
 

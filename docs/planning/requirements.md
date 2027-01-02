@@ -15,7 +15,7 @@ HabitPuck is for all kinds of habits. It can handle strength training, but it is
 3. Six habits with targets and reminders
 
 **It works when**
-- it takes at most three touches from picking up the puck to starting a set,
+- it takes at most three touches from picking up the puck to starting a habiton,
 - ticking off a habit takes no more than three seconds from dark display to confirmation,
 - a new habit is created in the browser in under a minute,
 - setup from an empty container to the first finished set needs no terminal and no device: a virtual puck is enough,
@@ -29,11 +29,11 @@ HabitPuck is for all kinds of habits. It can handle strength training, but it is
 | Track, target, remind | The three parts of a habit. Only the first one is needed |
 | Habit to avoid | Something you want to do less often or not at all. You note it when it happens |
 | Virtual puck | The puck in the browser. Same software as on a device |
-| Set | One go, e.g. 15 minutes of reading or a whole interval timer. In the log and in code: `session`. Several sets in a row are called rounds in the interface |
+| Habiton | One execution of a habit: one go, e.g. 15 minutes of reading or a whole interval timer. In the log and in code: `session`, in the API: `set`. Several in a row are called rounds in the interface |
 | Review | Looking back at your own log: levels, calendars, comparisons, the year. It shows patterns and never says what they mean. We do not call it insights |
 | Completion | All rounds of a habit on one day, usually just one |
 | Goal | How often in which period, so that something counts as done |
-| Attempt | A set that did not reach its target, was answered with no, or rounds that are not complete. Always recorded |
+| Attempt | A habiton that did not reach its target, was answered with no, or rounds that are not complete. Always recorded |
 | Habit level | How much of a habit it is, from 0 to 100%: what was done, divided by what was due. For a habit to avoid, how much of the time it went over the limit |
 
 ## Ways to measure
@@ -67,12 +67,12 @@ What a habit is about decides icon and colour. How *track*, *target* and *remind
 
 - Days, weeks and months are calendar periods in the user's time zone. A day starts at midnight, a week on Monday.
 - Every set keeps the calendar day on which it was done, even if the time zone changes later.
-- A set only counts if the target was reached. 40 instead of 60 seconds is logged as an attempt.
-- Counted numbers do not add up over the day. One entry has to reach the target.
+- A habiton only counts if the target was reached. 40 instead of 60 seconds is logged as an attempt.
+- Counted numbers do not add up over the day. One habiton has to reach the target.
 - A habit to avoid is never open and never done. It only counts how often it happened.
 - After a countdown or an interval timer the puck asks "Did you finish?". Only a yes counts.
-- Started sets expire at midnight.
-- A changed goal applies at once, also to the past. A set that counted stays counted ([E-70](decisions.md#e-70-habit-level-instead-of-streaks)).
+- Started habitons expire at midnight.
+- A changed goal applies at once, also to the past. A habiton that counted stays counted ([E-70](decisions.md#e-70-habit-level-instead-of-streaks)).
 
 ## Tone
 
@@ -115,7 +115,7 @@ Reasons are in the [research repo](https://github.com/habitpuck/research/blob/ma
 | K-02 | Per habit, in three tabs from left to right: *track* (domain, kind, name, how it is recorded), *target* (aim, rhythm, amount, rounds, trigger), *remind* (times, words, signals). The name stands above them. In addition its pucks. Only the first tab has to be filled in, all can be used at any time. | Must |
 | K-03 | In general: language and time zone. | Must |
 | K-04 | The start page is the puck: state of the day, battery, last contact, what it can do. Below are its habits, one line each: what is planned, whether there is a reminder, and the habit level of the last 30 days. | Must |
-| K-05 | Sets can be added, changed and deleted in the log. | Must |
+| K-05 | Habitons can be added, changed and deleted in the log. | Must |
 | K-06 | The interface also works on a phone. | Should |
 | K-07 | Habit groups: a target with a pool of actions, any of which fulfils it. | Later |
 | K-08 | Export one habit or all habits of a puck as a file and import them. Format: `HabitFile` in the [contract](../../contract/openapi.yaml). | Should |
@@ -143,10 +143,10 @@ Reasons are in the [research repo](https://github.com/habitpuck/research/blob/ma
 | P-03 | Whatever takes time asks "Ready?" and starts with "Go!". | Must |
 | P-04 | The end of a countdown is signalled by display, lights, vibration and sound, as chosen for the habit and as far as the board can. What you end by hand makes no noise. | Must |
 | P-05 | Starting, stopping and ticking off also work with buttons or a knob, where the board has them. | Must |
-| P-06 | A set can be undone right after it. | Should |
+| P-06 | A habiton can be undone right after it. | Should |
 | P-07 | The target can be adjusted for today, e.g. 45 instead of 60 seconds. | Should |
 | P-08 | For the dead hang, the puck notices when you let go and stops. | Should |
-| P-09 | The puck sleeps after a short time without input and wakes by button or motion. It never falls asleep during a set. | Must |
+| P-09 | The puck sleeps after a short time without input and wakes by button or motion. It never falls asleep during a habiton. | Must |
 | P-10 | The battery level is visible, with a hint when it is low. | Must |
 | P-11 | Voice commands through the microphone. | Later |
 | P-12 | At its time the puck reminds you on its display, in your words if there are any, and with the signals chosen for the reminder, also offline, and only if there is still something to do. At most three times per time and at least 45 minutes apart. | Should |
@@ -171,7 +171,7 @@ Reasons are in the [research repo](https://github.com/habitpuck/research/blob/ma
 | S-01 | The puck works fully without Wi-Fi or server. | Must |
 | S-02 | No set gets lost, not even if the battery dies right after ticking it off or at midnight. | Must |
 | S-03 | No set is counted twice. | Must |
-| S-04 | Sync happens after a set and on waking up. Otherwise Wi-Fi stays off. | Must |
+| S-04 | Sync happens after a habiton and on waking up. Otherwise Wi-Fi stays off. | Must |
 | S-05 | On waking up, the puck asks for a new configuration in the background and applies it. | Must |
 | S-06 | A habit that is on several pucks shows the same state on all of them after syncing. | Should |
 

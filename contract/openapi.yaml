@@ -183,7 +183,7 @@ components:
         display: { type: integer, minimum: 1, description: Diameter in pixels }
     Session:
       type: object
-      description: One finished set. Sent again until the server lists its id as accepted or rejected.
+      description: One finished set, in the product's words a habiton. Sent again until the server lists its id as accepted or rejected.
       required: [id, habitId, finishedAt, value, target, endedBy]
       properties:
         id:

@@ -39,9 +39,9 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 ## Fixed rules
 
 1. **One container.** The web app runs in exactly one Docker container with one volume. No second database, no worker, no bundled MQTT broker.
-2. **Data flows one way.** Configuration only goes from server to puck, finished sets only from puck to server. The puck never changes habits.
+2. **Data flows one way.** Configuration only goes from server to puck, finished sets (habitons) only from puck to server. The puck never changes habits.
 3. **The puck works offline.** No screen may wait for Wi-Fi or server. Sets are stored locally first, then sent.
-4. **We own the raw log.** Every set is in the container's SQLite file. Home Assistant and others get a copy and are never the source. Data flows out, never in: no import from other trackers, and no other program can tick something off. Only a puck and the web app write to the log.
+4. **We own the raw log.** Every habiton is in the container's SQLite file. Home Assistant and others get a copy and are never the source. Data flows out, never in: no import from other trackers, and no other program can tick something off. Only a puck and the web app write to the log.
 5. **The web app has two jobs:** managing pucks and their habits, and the review. The page of a puck stays about today. Everything about the past is calculated from the log, there are no stored totals. Rules for charts and numbers: [looking-back.md](docs/planning/looking-back.md#rules-for-numbers).
 6. **Outputs are modules.** Each can be switched off, and everything else runs without it. Only the Home Assistant module knows about Home Assistant.
 7. **Device code stays in `firmware/boards/`.** `core/` and `ui/` include neither ESP-IDF nor board libraries.

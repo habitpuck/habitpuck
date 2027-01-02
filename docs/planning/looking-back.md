@@ -19,20 +19,20 @@ How finished habits are stored, and what the web app will make of them. Decided 
 
 Three rules keep this useful for many years:
 
-1. **Store what happened, calculate everything else.** Completions, levels, months and records come from the rows whenever someone looks. There are no stored totals that could be wrong, and a correction works everywhere at once. Fifteen sets a day are about 5,500 rows a year. Even with ten years in the file, the months of a year are added up in about 5 ms.
+1. **Store what happened, calculate everything else.** Completions, levels, months and records come from the rows whenever someone looks. There are no stored totals that could be wrong, and a correction works everywhere at once. Fifteen habitons a day are about 5,500 rows a year. Even with ten years in the file, the months of a year are added up in about 5 ms.
 2. **A row must be readable on its own.** That is why it carries unit and target. Whether it counted is decided by the target it had then. How often something should happen is a matter of today: the past is read with the habit as it is now, and former goals are not kept.
 3. **What a habit is about may change afterwards.** Domain and kind are read from the habit. If you move "Violin" from *Other* to *Creative*, the past moves too, because you have only corrected a label.
 
 **Not chosen:** a spreadsheet or Markdown files as the store. Both are good to read and bad to write to from several pucks at once. They are what comes out, not what is behind it.
 
-**Not stored yet:** notes on a set, and days off such as holidays or illness. Both can be added without touching old rows. Days off matter once a level is read over a summer ([question 14](open-questions.md)).
+**Not stored yet:** notes on a habiton, and days off such as holidays or illness. Both can be added without touching old rows. Days off matter once a level is read over a summer ([question 14](open-questions.md)).
 
 ## What the web app shows
 
 | View | Answers |
 |---|---|
 | **Table** | What exactly did I do? Sort, filter, correct, add |
-| **Calendar** | When? A month with a mark per habit and day, a year at a glance. A day opens its sets |
+| **Calendar** | When? A month with a mark per habit and day, a year at a glance. A day opens its habitons |
 | **Habit** | How is this one going? [Habit level](#habit-level), a calendar of 30, 60 or 90 days or of a year, other habits next to it. Later amount per week, time of day, best month |
 | **Domain** | What did I spend my time on? Per domain and kind |
 | **Month** | How was March? What was done, compared with the months before |
@@ -67,12 +67,12 @@ How much of a habit is it, from 0 to 100%? One number per habit for the last 30,
 | none | the share of days on which it happened, and next to it the share of weeks |
 
 - **The habit of today decides,** also about last month. Former goals are not remembered.
-- **Attempts are a second number.** It is calculated as if every attempt had worked out: a set below its target, a "no" to "Did you finish?", or two of three rounds. Shown only if the habit has the option `attempts`.
-- **A set that reached its target stays done,** even if the target is higher now. One that missed it is an attempt ([E-20](decisions.md#e-20-target-missed-means-not-done)).
+- **Attempts are a second number.** It is calculated as if every attempt had worked out: a habiton below its target, a "no" to "Did you finish?", or two of three rounds. Shown only if the habit has the option `attempts`.
+- **A habiton that reached its target stays done,** even if the target is higher now. One that missed it is an attempt ([E-20](decisions.md#e-20-target-missed-means-not-done)).
 - **The current day, week or month counts as soon as it is decided.** So this morning does not pull the number down.
-- **Time before the first entry counts as not done.** A new habit starts low and grows.
+- **Time before the first habiton counts as not done.** A new habit starts low and grows.
 - **Whole weeks and months only,** and at least three of them, even if that is more than 30 days. Within a single month or year, a week belongs to where it ends.
-- **A year starts with the month of the first entry.** Before that nobody wrote anything down.
+- **A year starts with the month of the first habiton.** Before that nobody wrote anything down.
 - **Always per habit, never for a whole person.** And no word next to it that says whether it is good.
 
 ## A year to try it with

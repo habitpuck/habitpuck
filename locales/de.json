@@ -298,7 +298,7 @@
   "web.setup.virtualStart": "Virtuellen Puck starten",
   "web.setup.virtualMore": "Weiteren virtuellen Puck starten",
   "web.setup.virtualWaits": "Er ist eingeschaltet und wartet darauf, hinzugefügt zu werden.",
-  "web.setup.unsent": { "one": "Er wurde hier entfernt, hat aber noch {n} Eintrag abzugeben. Füge ihn wieder hinzu, um ihn zu behalten.", "other": "Er wurde hier entfernt, hat aber noch {n} Einträge abzugeben. Füge ihn wieder hinzu, um sie zu behalten." },
+  "web.setup.unsent": { "one": "Er wurde hier entfernt, hat aber noch {n} Habiton abzugeben. Füge ihn wieder hinzu, um es zu behalten.", "other": "Er wurde hier entfernt, hat aber noch {n} Habitons abzugeben. Füge ihn wieder hinzu, um sie zu behalten." },
   "web.setup.virtualFull": "Kein Platz für weitere. Entferne zuerst einen.",
   "web.setup.real": "Echter Puck",
   "web.setup.realHint": "Wird per USB-Kabel verbunden und gleich hier eingerichtet. Das geht noch nicht, die Firmware für diese Boards entsteht gerade:",

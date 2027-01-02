@@ -298,7 +298,7 @@
   "web.setup.virtualStart": "Start virtual puck",
   "web.setup.virtualMore": "Start another virtual puck",
   "web.setup.virtualWaits": "It is switched on and waits to be added.",
-  "web.setup.unsent": { "one": "It was removed here, but still has {n} entry to hand in. Add it again to keep it.", "other": "It was removed here, but still has {n} entries to hand in. Add it again to keep them." },
+  "web.setup.unsent": { "one": "It was removed here, but still has {n} habiton to hand in. Add it again to keep it.", "other": "It was removed here, but still has {n} habitons to hand in. Add it again to keep them." },
   "web.setup.virtualFull": "No room for more. Remove one first.",
   "web.setup.real": "Real puck",
   "web.setup.realHint": "Connected with a USB cable and set up right here. Not possible yet, firmware for these boards is in the making:",

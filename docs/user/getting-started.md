@@ -104,5 +104,5 @@ This step is optional. See [Home Assistant](home-assistant.md).
 - **Settings of a habit:** click it, then **Update habit settings**.
 - **Another puck:** click **Add another puck**. As soon as you have several, every habit has a choice below the tabs: on every puck, or only on some. A new habit starts on the puck you are looking at.
 - **Several virtual pucks:** up to six fit in one browser. All of them keep running, and each has its own handle at the edge.
-- **Remove a puck:** open **About this puck**. Your habits and the log stay. Habits that were only on this puck are listed under *Not on any puck*. Entries it has not sent yet stay on the puck until you add it again.
+- **Remove a puck:** open **About this puck**. Your habits and the log stay. Habits that were only on this puck are listed under *Not on any puck*. Habitons it has not sent yet stay on the puck until you add it again.
 - **Replace a puck:** connect the new one, and under *Which puck is this?* choose the old one. It gets the same name and habits.

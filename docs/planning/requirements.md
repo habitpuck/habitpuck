@@ -185,7 +185,7 @@ Views, storage and the rules for numbers: [looking-back.md](looking-back.md).
 | R-03 | A page per habit: habit level, amounts over time, time of day. | Must |
 | R-04 | The same per domain and kind. | Must |
 | R-05 | A look at every month, compared with earlier ones. | Must |
-| R-06 | Insights such as best month, best weekday and records, as soon as there is enough data. | Must |
+| R-06 | Review facts such as best month, best weekday and records, as soon as there is enough data. | Must |
 | R-07 | A review of the finished calendar year to leaf through. Its pages can be saved as pictures. | Must |
 | R-08 | Everything is calculated from the log. A correction changes every view at once. | Must |
 | R-09 | Every set keeps the unit and target it was done with, whatever happens to the habit later. | Must |

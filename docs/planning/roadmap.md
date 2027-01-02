@@ -73,7 +73,7 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 - [ ] Calendar of all habits: month and year (R-02)
 - [ ] Days off (R-10)
 - [ ] More on the page per habit, and one per domain (R-03, R-04), with days without for habits to avoid (R-11)
-- [ ] Months and insights (R-05, R-06), with the rhythm you wanted next to the one you have (R-13)
+- [ ] Months and the review (R-05, R-06), with the rhythm you wanted next to the one you have (R-13)
 - [ ] Year in review, ready before December 2027 (R-07)
 - [x] A year of made-up data for tests and for trying it out (D-06, [E-51](decisions.md#e-51-a-made-up-year))
 

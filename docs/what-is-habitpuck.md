@@ -2,11 +2,25 @@
 
 **HabitPuck is a simple but powerful habit tracker.** A dedicated device that shows your planned habits, is even capable of reminding you, but is first and foremost your tracking buddy. One tap, and it is logged. Fully open, fully yours.
 
-HabitPuck does not intend to judge. Missed days or lost streaks are part of life and don't need to be punished. It tracks and gives you an honest overview. You can use it for simple tracking, habit building, or even habit breaking. For all of these the first step is to be aware of how often you're doing it. Step 2 is to set a target or goal: How often do you wish to be doing it? Daily, as often as possible, or even not at all? Let HabitPuck help you by setting up reminders to support you in your daily efforts.
+HabitPuck does not intend to judge. Missed days or lost streaks are part of life and don't need to be punished. It tracks and gives you an honest overview. You can use it for simple tracking, habit building, or even habit breaking. **Building and breaking habits are the goals. Tracking and reviewing your log are the ways to get there,** and for some the way is the whole goal. For all of these the first step is to be aware of how often you're doing it. Step 2 is to set a target or goal: How often do you wish to be doing it? Daily, as often as possible, or even not at all? Let HabitPuck help you by setting up reminders to support you in your daily efforts.
 
-Last but not least, HabitPuck plays well with others. Making data accessible and generating insights is built into it. But it doesn't stop there: Sharing data into other apps or systems is as simple as can be, if you prefer to keep everything in one place.
+Last but not least, HabitPuck plays well with others. Making data accessible and reviewing it is built into it. Your data is yours: it lives on your own computer, never in our cloud, and sharing it into other apps or systems is built in, not a feature you have to fight for.
 
 **This is the core, and it is not up for negotiation.** Everything below follows from it.
+
+## The four pillars
+
+Building and breaking habits are the goals. Tracking and reviewing your log are the ways to get there. The review exists so that you can see your own patterns and act on them: HabitPuck makes patterns visible, it does not tell you what they mean.
+
+```mermaid
+flowchart LR
+    T["Track<br>one tap, and it is logged"] --> R["Review<br>your patterns, visible"]
+    R --> Y{"You draw the conclusions"}
+    Y -->|set or change a target| B["Build"]
+    Y -->|change a cue or the setting| X["Break"]
+    B --> T
+    X --> T
+```
 
 ## Six promises
 
@@ -24,11 +38,11 @@ If two of them get in each other's way, the upper one wins.
 Does it
 
 - make tracking quicker or more reliable?
-- make the overview clearer or more honest?
-- help somebody to set a target, or support them on the way?
+- make the review clearer or more honest?
+- help somebody to set a target, or support them on the way, in building a habit or in breaking one?
 - make it easier to get the data out?
 
-One yes is needed, and no promise may be broken. Otherwise it does not belong here, however good it is. That goes for new ideas and for everything that is already built.
+The first question serves tracking, the second the review, the third building and breaking habits, and the last every one of them. One yes is needed, and no promise may be broken. Otherwise it does not belong here, however good it is. That goes for new ideas and for everything that is already built.
 
 ## That is a different product
 

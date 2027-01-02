@@ -31,7 +31,7 @@ If two of them get in each other's way, the upper one wins.
 3. **You set the pace.** Be aware, set a target, get support, in this order, and you can stop after the first. Just tracking is not the beginner's version. Breaking a habit is worth as much as building one.
 4. **One thing, one job.** The puck shows, it reminds, it tracks. Setting up and looking back belong in the browser, where there is room for it. What a puck is made of comes second: a small board, an old phone, a hacked e-reader.
 5. **Fully open, fully yours.** Your data is on your own computer, and you own all of it. No account, no subscription, no cloud. The code is open, and the [license](../LICENSE) makes sure that nobody can close it.
-6. **Plays well with others.** Insights are built in, but they are never the only way to look at your data. All of it gets out, at any time, in [formats that are documented](user/your-data.md). You do not have to ask us, or give a reason. It is a one-way street: HabitPuck sends, and the only thing it listens to is a puck or you.
+6. **Plays well with others.** We help you generate insights. For that there is a review in our app, and a way into other systems, wherever you want to look for them. All of your data gets out, at any time, in [formats that are documented](user/your-data.md). You do not have to ask us, or give a reason. It is a one-way street: HabitPuck sends, and the only thing it listens to is a puck or you.
 
 ## The test for every idea
 

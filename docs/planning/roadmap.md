@@ -66,16 +66,20 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 
 - [x] Log that will still be readable in ten years: unit, target and answer in every row (R-08, R-09)
 - [x] Calendar and level read the past with the habit of today (R-14)
-- [ ] Table: sort, filter, correct, add (R-01, K-05). A day in a calendar opens its entries (R-15)
 - [x] Page of a habit with a calendar of the last 30, 60 or 90 days ([E-67](decisions.md#e-67-a-click-looks-back-a-button-changes), G-06, G-07)
 - [x] A calendar year of a habit, month by month with the level of each (R-18)
 - [x] Other habits laid over the calendar, with how often they come together (R-19)
+- [x] A year of made-up data for tests and for trying it out (D-06, [E-51](decisions.md#e-51-a-made-up-year))
+
+Next, in this order:
+
+- [ ] Table: sort, filter, correct, add (R-01, K-05). A day in a calendar opens its entries (R-15)
+- [ ] Habits to avoid: days without, longest time without, months within the limit (R-11). Breaking a habit is a goal like building one, and has the least to look at so far
 - [ ] Calendar of all habits: month and year (R-02)
 - [ ] Days off (R-10)
-- [ ] More on the page per habit, and one per domain (R-03, R-04), with days without for habits to avoid (R-11)
-- [ ] Months and the review (R-05, R-06), with the rhythm you wanted next to the one you have (R-13)
+- [ ] More on the page per habit, and one per domain (R-03, R-04)
+- [ ] Months and patterns (R-05, R-06), with the rhythm you wanted next to the one you have (R-13)
 - [ ] Year in review, ready before December 2027 (R-07)
-- [x] A year of made-up data for tests and for trying it out (D-06, [E-51](decisions.md#e-51-a-made-up-year))
 
 ## M4 Puck
 

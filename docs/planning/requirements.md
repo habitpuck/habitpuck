@@ -30,6 +30,7 @@ HabitPuck is for all kinds of habits. It can handle strength training, but it is
 | Habit to avoid | Something you want to do less often or not at all. You note it when it happens |
 | Virtual puck | The puck in the browser. Same software as on a device |
 | Set | One go, e.g. 15 minutes of reading or a whole interval timer. In the log and in code: `session`. Several sets in a row are called rounds in the interface |
+| Review | Looking back at your own log: levels, calendars, comparisons, the year. It shows patterns and never says what they mean. We do not call it insights |
 | Completion | All rounds of a habit on one day, usually just one |
 | Goal | How often in which period, so that something counts as done |
 | Attempt | A set that did not reach its target, was answered with no, or rounds that are not complete. Always recorded |
@@ -185,7 +186,7 @@ Views, storage and the rules for numbers: [looking-back.md](looking-back.md).
 | R-03 | A page per habit: habit level, amounts over time, time of day. | Must |
 | R-04 | The same per domain and kind. | Must |
 | R-05 | A look at every month, compared with earlier ones. | Must |
-| R-06 | Review facts such as best month, best weekday and records, as soon as there is enough data. | Must |
+| R-06 | Patterns such as best month, best weekday and records, as soon as there is enough data. | Must |
 | R-07 | A review of the finished calendar year to leaf through. Its pages can be saved as pictures. | Must |
 | R-08 | Everything is calculated from the log. A correction changes every view at once. | Must |
 | R-09 | Every set keeps the unit and target it was done with, whatever happens to the habit later. | Must |

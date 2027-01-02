@@ -36,10 +36,10 @@ Three rules keep this useful for many years:
 | **Habit** | How is this one going? [Habit level](#habit-level), a calendar of 30, 60 or 90 days or of a year, other habits next to it. Later amount per week, time of day, best month |
 | **Domain** | What did I spend my time on? Per domain and kind |
 | **Month** | How was March? What was done, compared with the months before |
-| **Review** | Best month, best weekday, usual time, personal records |
+| **Patterns** | Best month, best weekday, usual time, personal records |
 | **Year in review** | What was 2027 made of? A few pages to leaf through, each one can be saved as a picture |
 
-**Review, not insights.** The app lays out your log so that your patterns become visible. What they mean is yours to say: the insights are the user's, the review is what we support.
+**All of this together is the review,** and we do not call it insights. The app lays out your log so that your patterns become visible. What they mean is yours to say: the insights are the user's, the review is what we support.
 
 ## Rules for numbers
 

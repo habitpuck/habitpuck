@@ -254,7 +254,7 @@ Once the time is up, the puck asks "Did you finish?". Only a yes counts. A no is
 *Rejected:* several timers one after the other as a routine of habits. "Always after" (E-41) already connects habits.
 
 ## E-48 The log is a database, and the web app evaluates it
-**Decided, 2026-12-31.** Good views of the past come first and belong in the web app: as a table and a calendar, per habit, per domain and per month, with insights and a review of the year. Exports to Home Assistant, Grafana, Obsidian or Apple Health come after that. This replaces the part of E-05 that left all charts to others.
+**Decided, 2026-12-31.** Good views of the past come first and belong in the web app: as a table and a calendar, per habit, per domain and per month, with insights (since 2027-01-02 we call them patterns, and the whole of it the review) and a review of the year. Exports to Home Assistant, Grafana, Obsidian or Apple Health come after that. This replaces the part of E-05 that left all charts to others.
 
 **Proposed** is how: one row per finished set in SQLite, everything else is calculated from it. Every row now also keeps its unit, because 20 pages must not turn into 20 words when the habit changes. That could not have been added later. Details and rules: [looking-back.md](looking-back.md).
 

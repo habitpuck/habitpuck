@@ -4,7 +4,9 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 
 **The [mission](docs/what-is-habitpuck.md) stands above everything in this repo.** Tracking comes first, nobody is judged, and all data gets out. The maintainer wrote its core, so do not change it unless he asks for it. An idea that fails its [test](docs/what-is-habitpuck.md#the-test-for-every-idea) is not built, and neither is a compromise of it.
 
-**Status:** First versions are out. Web app, sync, reminders, the virtual puck and looking back on a single habit work. Firmware for the real device, MQTT and setup over USB are missing. See the [roadmap](docs/planning/roadmap.md).
+**Four pillars:** building and breaking habits are the goals, track and review are the ways to get there. Even so, HabitPuck is first of all a helper for tracking. That stays in front, in the product and in every text about it, and just tracking is a complete use. The words are fixed, in code, texts and docs: the feature is called **review**, not insights. We help people generate insights, we do not hand them out: the app lays out the log, the user draws the conclusions. **Track**, not monitoring. **Habit to avoid**, not bad habit. Reasons: [pillars.md](https://github.com/habitpuck/research/blob/main/pillars.md) in the research repo.
+
+**Status:** First versions are out. Web app, sync, reminders, the virtual puck and the review of a single habit work. Firmware for the real device, MQTT and setup over USB are missing. See the [roadmap](docs/planning/roadmap.md).
 
 ## Where things are
 
@@ -27,7 +29,7 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 
 - Always: the [mission](docs/what-is-habitpuck.md), [requirements.md](docs/planning/requirements.md) and the current milestone in the [roadmap](docs/planning/roadmap.md)
 - What describes a habit, colours, examples: [taxonomy.md](docs/planning/taxonomy.md)
-- The log, statistics, year in review: [looking-back.md](docs/planning/looking-back.md)
+- The review, from the log to the year: [looking-back.md](docs/planning/looking-back.md)
 - Tests: [testing.md](docs/planning/testing.md)
 - Structure: [architecture.md](docs/planning/architecture.md) and [decisions.md](docs/planning/decisions.md). Only the last section of the first is about plans, everything before it exists
 - Sync, USB or MQTT: [contract/](contract/README.md)
@@ -40,7 +42,7 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 2. **Data flows one way.** Configuration only goes from server to puck, finished sets only from puck to server. The puck never changes habits.
 3. **The puck works offline.** No screen may wait for Wi-Fi or server. Sets are stored locally first, then sent.
 4. **We own the raw log.** Every set is in the container's SQLite file. Home Assistant and others get a copy and are never the source. Data flows out, never in: no import from other trackers, and no other program can tick something off. Only a puck and the web app write to the log.
-5. **The web app has two jobs:** managing pucks and their habits, and looking back. The page of a puck stays about today. Everything about the past is calculated from the log, there are no stored totals. Rules for charts and numbers: [looking-back.md](docs/planning/looking-back.md#rules-for-numbers).
+5. **The web app has two jobs:** managing pucks and their habits, and the review. The page of a puck stays about today. Everything about the past is calculated from the log, there are no stored totals. Rules for charts and numbers: [looking-back.md](docs/planning/looking-back.md#rules-for-numbers).
 6. **Outputs are modules.** Each can be switched off, and everything else runs without it. Only the Home Assistant module knows about Home Assistant.
 7. **Device code stays in `firmware/boards/`.** `core/` and `ui/` include neither ESP-IDF nor board libraries.
 8. **The virtual puck is a board.** It uses the same `core/` and `ui/` as the device. The puck's interface is never rebuilt in JavaScript.
@@ -64,7 +66,7 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 
 ## How to work
 
-1. Pick one item from the current milestone and stay with it. Say which promise of the mission it serves. Everything serves the [three ways to use a puck](docs/planning/requirements.md#goal) first.
+1. Pick one item from the current milestone and stay with it. Say which promise of the mission it serves, and which pillar. Everything serves the [three ways to use a puck](docs/planning/requirements.md#goal) first.
 2. If a decision is missing, check [open-questions.md](docs/planning/open-questions.md). Every question comes with an assumption you can work with. Add new questions there.
 3. To deviate from a decision, change `decisions.md` first and give the reason.
 4. Keep docs and code in step, in the same commit. `web/tests/docs.test.ts` finds broken links and forgotten settings, but not a sentence that is no longer true.

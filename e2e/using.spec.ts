@@ -15,6 +15,10 @@ test('ticking off, undo, and correcting it in the log', async ({ app, page }) =>
   await expect(page.getByText('All done for today')).toBeVisible();
   await app.button('Log').click();
   await expect(page.locator('.list li')).toHaveCount(1);
+  await page.getByText('Download', { exact: true }).click();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Habitons' }).click()]);
+  expect(file.suggestedFilename()).toBe('habitpuck-habitons.csv');
+  await expect(page.getByRole('link', { name: 'Progress' }), 'the menu closes').toBeHidden();
   await app.button('Delete').click();
   await expect(page.getByText('Nothing here yet')).toBeVisible();
 });
@@ -44,7 +48,7 @@ test('ready, go, and the question at the end: only a yes counts', async ({ app, 
     await page.waitForTimeout(3000); // the result closes by itself
   }
   await app.button('Log').click();
-  await expect(page.locator('.missed')).toContainText('60 s, not finished, an attempt');
+  await expect(page.locator('.missed')).toContainText('60 s, an attempt');
 });
 
 test('several habits in a circle: a tap picks one, what is done takes its place in the log', async ({ app, page }) => {
@@ -70,6 +74,36 @@ test('an interval timer runs through its steps', async ({ app, page }) => {
   await expect(app.row('Box breathing')).toContainText('Done today', { timeout: 9000 });
   await app.button('Log').click();
   await expect(page.locator('.list li')).toContainText('2:08 min');
+});
+
+test('all rounds are one habiton, and a swipe calls it off', async ({ app, page }) => {
+  test.slow();
+  await app.newHabit('Dead hang', ['Body', 'Strength'], 'Time');
+  await app.step('Target');
+  await app.choose('Do it regularly');
+  await app.choose('A fixed time');
+  await page.getByRole('combobox', { name: 'Unit' }).selectOption('s');
+  await page.getByRole('spinbutton', { name: 'How much' }).fill('60');
+  await page.getByText('Several rounds in a row').click();
+  await page.getByRole('spinbutton', { name: 'rounds' }).fill('2');
+  await app.button('Save habit').click();
+  await app.takePuck();
+  await app.button('Fast-forward').click();
+  await page.waitForTimeout(500);
+  for (const swiped of [true, false, false]) {
+    await app.tap();
+    await page.waitForTimeout(800);
+    await app.tap(...GO);
+    await page.waitForTimeout(swiped ? 1200 : 3800); // 60 seconds, 20 times as fast
+    if (swiped) await app.swipeDown();
+    else await app.tap(...YES);
+    await page.waitForTimeout(6500); // the result closes by itself
+  }
+  await expect(app.row('Dead hang')).toContainText('Done today', { timeout: 9000 });
+  await app.button('Log').click();
+  await expect(page.locator('.list li')).toHaveCount(2);
+  await expect(page.locator('.list li').first()).toContainText('2 min');
+  await expect(page.locator('.missed')).toContainText('called off');
 });
 
 test('something to avoid is noted, not celebrated', async ({ app, page }) => {
@@ -128,7 +162,7 @@ test('a countdown stops when the puck is moved, too short is an attempt', async 
   await expect(page.locator('.look-back')).toContainText('Not quite on1 day');
   await expect(page.locator('.level')).toContainText('% with attempts');
   await app.button('Log').click();
-  await expect(page.locator('.missed')).toContainText('of 60 s, an attempt');
+  await expect(page.locator('.missed')).toContainText(/\d+ s, an attempt/);
 });
 
 test('reminds at its time, and vibrates if asked to', async ({ app, page }) => {

@@ -45,11 +45,13 @@ test('after a visit: known pucks come back, all others are cleared away', () => 
 
 test('a puck with something to hand in is not cleared away, it waits to be added again', () => {
   setPuckIn(0, 'p-removed');
-  memory(0).save('{"queue":[{"id":"a"}],"unanswered":[{"id":"b"}]}');
+  memory(0).save('{"habitons":[{"id":"a"}],"open":[{"id":"b"}],"asked":[{"id":"c"}]}');
   setPuckIn(1, 'p-removed-too');
-  memory(1).save('{"queue":[]}');
-  assert.deepEqual(slotsFor([]), { slots: [0], waiting: [0] });
-  assert.deepEqual([puckIn(0), unsentIn(0), memory(1).load()], [null, 2, null]);
+  memory(1).save('{"habitons":[],"open":[],"asked":[]}');
+  setPuckIn(2, 'p-from-0.1.1');
+  memory(2).save('{"queue":[{"id":"d"}],"unanswered":[]}');
+  assert.deepEqual(slotsFor([]), { slots: [0, 2], waiting: [0, 2] });
+  assert.deepEqual([puckIn(0), unsentIn(0), memory(1).load(), unsentIn(2)], [null, 3, null, 1]);
 });
 
 test('there is room for six', () => {

@@ -9,8 +9,8 @@ import { newHabit, type PlanName, planOf, withMode } from '../habits/habit.ts';
 const FORMAT = { format: 'habitpuck/habits', version: 1 };
 const SETUP = 'habitpuck/setup';
 
-/** Ids, pucks and links to other habits only make sense here, so they stay here. */
-function portable({ id: _, archived: __, pucks: ___, ...h }: Habit) {
+/** Ids, days, pucks and links to other habits only make sense here, so they stay here. */
+function portable({ id: _, archived: __, pucks: ___, created: ____, archivedOn: _____, ...h }: Habit) {
   return { ...h, trigger: h.trigger && { type: h.trigger.type, text: h.trigger.text } };
 }
 export const habitsAsFile = (habits: Habit[]) => ({ ...FORMAT, habits: habits.map(portable) });

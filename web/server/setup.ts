@@ -2,7 +2,7 @@
 import type { SetupFile } from '../shared/types.ts';
 import type { Store } from './store.ts';
 
-const FORMAT = { format: 'habitpuck/setup', version: 1 };
+const FORMAT = { format: 'habitpuck/setup', version: 2 };
 
 export function exportSetup({ settings, habits, log, pucks }: Store, user: string, withLog: boolean): SetupFile & typeof FORMAT {
   const { language, timezone } = settings.of(user);
@@ -11,16 +11,16 @@ export function exportSetup({ settings, habits, log, pucks }: Store, user: strin
     settings: { language, timezone },
     pucks: pucks.all(user).map(({ id, name, board, capabilities }) => ({ id, name, board, capabilities })),
     habits: habits.all(user, true),
-    sessions: withLog ? log.list(user).map(({ day: _, ...s }) => s) : [],
+    habitons: withLog ? log.list(user) : [],
   };
 }
 
-/** What is in the file wins. Nothing is deleted: other habits go to the archive, and every entry of the log stays. */
+/** What is in the file wins. Nothing is deleted: other habits go to the archive, and every habiton in the log stays. */
 export function importSetup({ database, settings, habits, log, pucks }: Store, user: string, file: SetupFile) {
   database.tx(() => {
     settings.save(user, file.settings);
     pucks.restore(user, file.pucks);
     habits.restore(user, file);
-    log.restore(user, file.sessions);
+    log.restore(user, file.habitons);
   });
 }

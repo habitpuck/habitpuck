@@ -48,7 +48,7 @@
     },
     "session": {
       "p": "event",
-      "name": "Set finished",
+      "name": "Habiton finished",
       "unique_id": "habitpuck_u1_session",
       "state_topic": "habitpuck/u1/event",
       "event_types": ["completed"]

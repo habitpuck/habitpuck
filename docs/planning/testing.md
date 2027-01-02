@@ -11,7 +11,7 @@ How we make sure that a change breaks nothing. Decided in [E-43](decisions.md#e-
 | Borders | Nobody imports what is not theirs, every table has one owner | `web/tests/modules.test.ts` | a second |
 | Contract | Examples, server, design and library agree on the same shapes and names. Very different habits fit into the data that leaves HabitPuck | `web/tests/contract.test.ts`, `data.test.ts` | a second |
 | Docs | Links, numbers of requirements, settings, boards and tests in the docs match the repo | `web/tests/docs.test.ts` | a second |
-| Firmware core | Course of a set, signals, reminders, triggers, sync, storage, broken answers | `firmware/tests/core_test.cpp` | seconds |
+| Firmware core | Course of a habiton, rounds, signals, reminders, triggers, sync, storage, broken answers | `firmware/tests/core_test.cpp` | seconds |
 | Browser | The way from an empty container to a finished habit, with the real server and the real firmware as virtual puck | `e2e/`. `use-cases.spec.ts` covers the three ways to use a puck | 8 minutes |
 | By hand | Does it feel right? | [test-run.md](../test-run.md) | 40 minutes |
 | Device | Sleep, wake-up, battery, sound, touch | checklist follows with M4 | |

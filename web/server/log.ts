@@ -1,18 +1,15 @@
-// The log: every finished set, once and for good. This is the only place that writes it, everything else is calculated from it.
-import { randomUUID } from 'node:crypto';
+// The log: every habiton, once and for good. This is the only place that writes it, everything else is calculated from it.
 import { addDays } from '../shared/calendar.ts';
-import { totalSeconds } from '../shared/interval.ts';
-import { type Level, LOOK_BACK, progressOf, recentLevel, type Tally, tallyOf } from '../shared/progress.ts';
-import type { Habit, ProgressItem, Session, SessionInput, SetupFile } from '../shared/types.ts';
-import type { Database } from './database.ts';
+import { type Level, LOOK_BACK, progressOf, recentLevel, type Tally } from '../shared/progress.ts';
+import type { Habit, Habiton, ProgressItem, RawHabiton } from '../shared/types.ts';
+import type { Database, Value } from './database.ts';
 import type { Habits } from './habits.ts';
 import type { Settings } from './settings.ts';
 
-/** Which part of the log. Days are included, newest sets come first. */
+/** Which part of the log. Both days are included. */
 export interface Part {
   from?: string;
   to?: string;
-  limit?: number;
 }
 
 export class Log {
@@ -25,78 +22,67 @@ export class Log {
     this.habits = habits;
   }
 
-  add(user: string, puck: string | null, s: SessionInput): 'ok' | 'unknown_habit' {
-    const habit = this.habits.all(user, true).find((h) => h.id === s.habitId);
-    if (!habit) return 'unknown_habit';
-    this.insert(user, puck, s.mode ? s : { ...s, mode: habit.mode, unit: habit.unit });
+  /** From a puck, or without one from the web app. The day is given if nobody knows the time. */
+  add(user: string, puck: string | null, h: RawHabiton & { day?: string }): 'ok' | 'unknown_habit' {
+    if (!this.habits.all(user, true).some((x) => x.id === h.habitId)) return 'unknown_habit';
+    // With its offset, the date is the calendar day where it was done.
+    const day = (h.endedAt ?? h.day ?? h.loggedAt).slice(0, 10);
+    this.insert(user, { ...h, day, source: puck ? 'puck' : 'web', puck, changedAt: null });
     return 'ok';
   }
   /** From a whole setup. Nothing is ever deleted here, and what is known already stays as it is. */
-  restore(user: string, sessions: SetupFile['sessions']) {
+  restore(user: string, habitons: Habiton[]) {
     const known = new Set(this.habits.all(user, true).map((h) => h.id));
     this.db.tx(() => {
-      for (const { puck, ...s } of sessions) if (known.has(s.habitId)) this.insert(user, puck, s);
+      for (const h of habitons) if (known.has(h.habitId)) this.insert(user, h);
     });
   }
-  private insert(user: string, puck: string | null, s: SessionInput) {
+  private insert(user: string, h: Habiton) {
+    const bit = (v: boolean | null) => (v === null ? null : +v);
+    const row: Record<string, Value> = {
+      ...{ id: h.id, user_id: user, habit_id: h.habitId, track_mode: h.trackMode, day: h.day },
+      ...{ started_at: h.startedAt, ended_at: h.endedAt, logged_at: h.loggedAt },
+      ...{ duration: h.duration, count: h.count, unit: h.unit, on_target: bit(h.onTarget), status: h.status },
+      ...{ source: h.source, puck_id: h.puck, changed_at: h.changedAt },
+    };
+    const names = Object.keys(row);
     this.db.run(
-      'INSERT OR IGNORE INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      s.id,
-      user,
-      puck,
-      s.habitId,
-      s.finishedAt,
-      s.finishedAt.slice(0, 10), // with its offset, the date is the calendar day where the set was done
-      s.value,
-      s.target,
-      s.endedBy,
-      +(s.finished !== false),
-      s.mode ?? 'check',
-      s.unit ?? null,
+      `INSERT INTO habitons (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')}) ON CONFLICT (id) DO NOTHING`,
+      ...Object.values(row),
     );
   }
-  /** Ticked off in the browser. */
-  tickOff(user: string, habit: Habit) {
-    const target = habit.interval ? totalSeconds(habit.interval) : habit.target;
-    this.add(user, null, {
-      id: randomUUID(),
-      habitId: habit.id,
-      finishedAt: this.settings.clock(user),
-      value: target ?? 1,
-      target,
-      endedBy: 'user',
-    });
-  }
   remove(user: string, id: string) {
-    this.db.run('DELETE FROM sessions WHERE user_id = ? AND id = ?', user, id);
+    this.db.run('DELETE FROM habitons WHERE user_id = ? AND id = ?', user, id);
   }
-  list(user: string, { from = '', to = '9999', limit = -1 }: Part = {}): Session[] {
-    const sql = `SELECT id, habit_id AS habitId, finished_at AS finishedAt, local_day AS day, value, target, ended_by AS endedBy, finished, mode, unit, device_id AS puck
-      FROM sessions WHERE user_id = ? AND local_day BETWEEN ? AND ? ORDER BY datetime(finished_at) DESC LIMIT ?`;
-    return this.db.rows(sql, user, from, to, limit).map((s) => ({ ...s, finished: s.finished === 1 })) as unknown as Session[];
+  /** Oldest first. Within a day, those without a time come last. */
+  list(user: string, { from = '', to = '9999' }: Part = {}): Habiton[] {
+    const sql = `SELECT id, habit_id AS habitId, track_mode AS trackMode, day, started_at AS startedAt, ended_at AS endedAt, logged_at AS loggedAt,
+        duration, count, unit, on_target AS onTarget, status, source, puck_id AS puck, changed_at AS changedAt
+      FROM habitons WHERE user_id = ? AND day BETWEEN ? AND ?
+      ORDER BY day, ended_at IS NULL, datetime(ended_at), datetime(logged_at), rowid`;
+    return this.db
+      .rows(sql, user, from, to)
+      .map((h) => ({ ...h, onTarget: h.onTarget === null ? null : h.onTarget === 1 })) as unknown as Habiton[];
   }
 
-  /** Sets that met their target become completions, day by day. Leftover sets expire at midnight. */
-  private tally(user: string, h: Habit): Tally & { left: (day: string) => number; first: string | null } {
+  /** What was finished, day by day. The same rule as counts() in shared/progress.ts. */
+  private tally(user: string, h: Habit): Tally & { first: string | null } {
     const rows = this.db.rows(
-      `SELECT local_day AS day, COUNT(*) AS "all", SUM(finished = 1 AND value >= COALESCE(target, 0)) AS counted
-        FROM sessions WHERE user_id = ? AND habit_id = ? GROUP BY local_day ORDER BY local_day`,
+      `SELECT day, SUM(on_target IS NOT 0) AS done, COUNT(*) AS tried
+        FROM habitons WHERE user_id = ? AND habit_id = ? AND status = 'finished' GROUP BY day ORDER BY day`,
       user,
       h.id,
-    ) as unknown as { day: string; all: number; counted: number }[];
+    ) as unknown as { day: string; done: number; tried: number }[];
     return {
-      ...tallyOf(rows, h.sets),
-      left: (day) => (rows.find((r) => r.day === day)?.counted ?? 0) % h.sets,
+      done: new Map(rows.map((x) => [x.day, x.done])),
+      tried: new Map(rows.map((x) => [x.day, x.tried])),
       first: rows[0]?.day ?? null,
     };
   }
   /** Where every active habit stands today. */
   progress(user: string): ProgressItem[] {
     const today = this.settings.today(user);
-    return this.habits.all(user).map((h) => {
-      const { done, left } = this.tally(user, h);
-      return { id: h.id, setsToday: left(today), ...progressOf(done, h.goal, today) };
-    });
+    return this.habits.all(user).map((h) => ({ id: h.id, ...progressOf(this.tally(user, h).done, h.goal, today) }));
   }
   /** How much of a habit each active one is, and since when there is anything to look at. */
   levels(user: string): Record<string, Level & { first: string | null }> {

@@ -9,7 +9,7 @@ import { clock, example, freshStore, matches, progress, USER } from './helpers.t
 const daysOf = (habit: string) =>
   demoYear()
     .filter((x) => x.habit === habit)
-    .map((x) => x.finishedAt.slice(0, 10));
+    .map((x) => x.endedAt.slice(0, 10));
 
 test('the year is the same every time', () => {
   assert.deepEqual(demoYear(), demoYear());
@@ -18,14 +18,17 @@ test('the year is the same every time', () => {
 
 test('300 days of writing, 1000 words each', () => {
   assert.equal(new Set(daysOf('writing')).size, 300);
-  assert.ok(demoYear().every((x) => x.habit !== 'writing' || x.value === 1000));
+  assert.ok(demoYear().every((x) => x.habit !== 'writing' || x.count === 1000));
 });
 
 test('250 days of planking, 213 of them successful', () => {
   const planks = demoYear().filter((x) => x.habit === 'plank');
   assert.equal(new Set(daysOf('plank')).size, 250);
   assert.equal(planks.filter(counts).length, 213);
-  assert.ok(planks.some((x) => x.finished && x.value < 60) && planks.some((x) => !x.finished), 'both ways of not making it');
+  assert.ok(
+    planks.some((x) => (x.duration ?? 0) < 60) && planks.some((x) => x.duration === 60 && !x.onTarget),
+    'both ways of not making it',
+  );
 });
 
 test('29 days of meditation, most of them in two months', () => {
@@ -60,7 +63,10 @@ test('fills an empty database once', () => {
   fillDemo(s, USER);
   assert.equal(s.log.list(USER).length, demoYear().length);
   assert.equal(s.settings.today(USER), '2027-01-01', 'the clock is back to normal');
-  for (const { id: _, pucks: __, ...h } of s.habits.all(USER)) matches('HabitDefinition', h);
+  for (const { id: _, pucks: __, created, ...h } of s.habits.all(USER)) {
+    matches('HabitDefinition', h);
+    assert.equal(created, '2026-01-01', 'as old as the year');
+  }
   assert.equal(progress(s, 'alcohol').lastCompleted, '2026-12-26');
   const levels = s.log.levels(USER);
   assert.equal(levels.alcohol.percent, 33, 'twice in December is more than once a month');

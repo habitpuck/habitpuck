@@ -7,20 +7,25 @@ import { capital, kindText, levelNote, limitText, planText, remindText, signalTe
 import { isAvoided, standingOf } from './habit.ts';
 import { useReorder } from './reorder.ts';
 
-export function Menu({ label, children }: { label: string; children: ComponentChildren }) {
+/** `named` shows the label instead of three dots. */
+export function Menu({ label, named, children }: { label: string; named?: boolean; children: ComponentChildren }) {
   const box = useRef<HTMLDetailsElement>(null);
   const close = () => box.current?.removeAttribute('open');
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: only closes the menu after one of its buttons was used
+    // biome-ignore lint/a11y/useKeyWithClickEvents: only closes the menu after something in it was used
     <details
       class="menu"
       ref={box}
-      onClick={(e) => (e.target as Element).closest('button') && close()}
+      onClick={(e) => (e.target as Element).closest('button, a') && close()}
       onFocusOut={(e) => !box.current?.contains(e.relatedTarget as Node) && close()}
     >
-      <summary aria-label={label} title={label}>
-        <Icon name="more" size={22} />
-      </summary>
+      {named ? (
+        <summary class="button">{label}</summary>
+      ) : (
+        <summary aria-label={label} title={label}>
+          <Icon name="more" size={22} />
+        </summary>
+      )}
       <div>{children}</div>
     </details>
   );
@@ -51,7 +56,7 @@ function Row({ h, p, s, open }: { h: Habit; p?: Progress; s: State; open: () => 
   const standing = standingOf(h.goal, p, s.today);
   const avoid = isAvoided(h);
   const full = h.goal?.every && standing.state === 'done';
-  const done = full ? 1 : standing.completions + (p?.setsToday ?? 0) / h.sets;
+  const done = full ? 1 : standing.completions;
   const reminder = h.reminder && `${capital(remindText(h))}, ${signalText(h.reminder.signals)}`;
   return (
     <button type="button" class="row" onClick={open}>

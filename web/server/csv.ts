@@ -1,22 +1,16 @@
-import { counts } from '../shared/progress.ts';
-import type { Habit, LogEntry } from '../shared/types.ts';
+// Tables for spreadsheets and other programs, see "Formats and versions" in contract/data.md.
 
-function cell(v: unknown): string {
-  const s = String(v ?? '');
+type Value = string | number | boolean | null;
+
+function cell(v: Value): string {
+  if (v === null) return '';
+  // Every program can add up 1 and 0, and not all of them know true.
+  if (typeof v === 'boolean') return String(+v);
+  if (typeof v === 'number') return String(v);
   // Spreadsheets run what starts like a formula. Names come from people, so those get a quote in front.
-  const formula = /^[=+\-@\t]/.test(s) && Number.isNaN(Number(s));
-  const safe = formula ? `'${s}` : s;
+  const safe = /^[=+\-@\t]/.test(v) ? `'${v}` : v;
   return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-/** One line per set, for spreadsheets and other programs. */
-export function sessionsAsCsv(sessions: LogEntry[], habits: Habit[]): string {
-  const names = new Map(habits.map((h) => [h.id, h.name]));
-  const rows = sessions.map((s) => {
-    const unit = s.mode === 'check' ? '' : s.mode === 'count' ? (s.unit ?? 'times') : 's';
-    return [s.day, s.finishedAt, s.habitId, names.get(s.habitId), s.value, unit, s.target, +counts(s), s.endedBy, s.device]
-      .map(cell)
-      .join(',');
-  });
-  return `${['day,finished_at,habit_id,habit,value,unit,target,counts,ended_by,puck', ...rows].join('\n')}\n`;
-}
+export const asCsv = <T extends object>(fields: (keyof T & string)[], rows: T[]) =>
+  `${[fields.join(','), ...rows.map((row) => fields.map((f) => cell(row[f] as Value)).join(','))].join('\n')}\n`;

@@ -32,7 +32,7 @@ test('every table has one module that reads and writes it', () => {
   const owner: Record<string, string> = {
     users: 'settings.ts',
     habits: 'habits.ts',
-    sessions: 'log.ts',
+    habitons: 'log.ts',
     devices: 'pucks.ts',
   };
   const foreign = sources('server')

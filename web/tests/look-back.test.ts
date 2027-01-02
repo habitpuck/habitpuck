@@ -1,30 +1,35 @@
 // What the calendar of a habit shows for each day, and where somebody is in the web app.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Habit, Session } from '../ui/src/common/api.ts';
+import type { Habit, Habiton } from '../ui/src/common/api.ts';
 import { daysFor, lookBack, together, yearSpan } from '../ui/src/habits/look-back.ts';
 import { parseRoute } from '../ui/src/route.ts';
 import { habit } from './helpers.ts';
 
-const own = (x: Partial<Habit> = {}): Habit => ({ ...(habit() as Habit), id: 'a', archived: false, ...x });
-const set = (day: string, x: Partial<Session> = {}) =>
-  ({ habitId: 'a', day, value: 60, target: 60, finished: true, mode: 'countdown', unit: null, ...x }) as Session;
+const own = (x: Partial<Habit> = {}): Habit => ({ ...(habit() as Habit), id: 'a', created: '2027-01-01', archived: false, ...x });
+const set = (day: string, x: Partial<Habiton> = {}) =>
+  ({ habitId: 'a', day, duration: 60, count: null, unit: null, onTarget: true, status: 'finished', ...x }) as Habiton;
 const SPAN = { from: '2027-01-01', to: '2027-01-03', today: '2027-01-03' };
-const states = (h: Habit, sessions: Session[]) => lookBack(h, sessions, SPAN).days.map((d) => d.state);
+const states = (h: Habit, habitons: Habiton[]) => lookBack(h, habitons, SPAN).days.map((d) => d.state);
 
 test('a day is done, not quite done, or empty', () => {
-  const sessions = [set('2027-01-01'), set('2027-01-02', { value: 40 }), set('2027-01-03', { habitId: 'b' })];
-  assert.deepEqual(states(own(), sessions), ['full', 'part', 'none']);
-  const r = lookBack(own(), sessions, SPAN);
+  const habitons = [set('2027-01-01'), set('2027-01-02', { duration: 40, onTarget: false }), set('2027-01-03', { habitId: 'b' })];
+  assert.deepEqual(states(own(), habitons), ['full', 'part', 'none']);
+  const r = lookBack(own(), habitons, SPAN);
   assert.deepEqual([r.full, r.part, r.of], [1, 1, 2], 'today is still open');
-  assert.deepEqual([r.times, r.total], [1, 60], 'what was too short does not add up');
+  assert.deepEqual([r.times, r.total], [1, 100], 'once, but the 40 seconds did happen');
   assert.deepEqual([r.level.percent, r.level.withAttempts], [50, 100]);
 });
 
-test('a goal of several times a day, or of several rounds, needs them all', () => {
+test('called off is not even an attempt', () => {
+  const off = set('2027-01-01', { status: 'canceled', duration: null, onTarget: null });
+  assert.deepEqual(states(own(), [off]), ['none', 'none', 'none']);
+  assert.equal(lookBack(own(), [off], SPAN).total, 0);
+});
+
+test('a goal of several times a day needs them all', () => {
   const twice = [set('2027-01-01'), set('2027-01-02'), set('2027-01-02')];
   assert.deepEqual(states(own({ goal: { times: 2, period: 'day' } }), twice), ['part', 'full', 'none']);
-  assert.deepEqual(states(own({ sets: 2 }), twice), ['part', 'full', 'none']);
   assert.deepEqual(
     states(own({ goal: { times: 2, period: 'week' } }), twice),
     ['full', 'full', 'none'],
@@ -47,12 +52,12 @@ test('without a goal, weeks count next to days', () => {
   assert.deepEqual([r.weeks.full, r.weeks.periods], [2, 3], 'this week and two before');
 });
 
-test('month by month, and a year begins with the first entry', () => {
+test('month by month, and a year begins with the first habiton', () => {
   const daily = own({ goal: { times: 1, period: 'day' } });
-  const sessions = ['2026-11-20', '2026-11-21', '2026-12-31', '2027-01-01'].map((d) => set(d));
+  const habitons = ['2026-11-20', '2026-11-21', '2026-12-31', '2027-01-01'].map((d) => set(d));
   const span = yearSpan(2026, '2026-11-20', '2027-01-03');
   assert.deepEqual(span, { from: '2026-11-01', to: '2026-12-31', today: '2027-01-03' });
-  const r = lookBack(daily, sessions, span, true);
+  const r = lookBack(daily, habitons, span, true);
   assert.deepEqual(
     r.months.map((m) => [m.start, m.days.length, m.level.percent]),
     [
@@ -96,10 +101,12 @@ test('two habits: on how many days they come together', () => {
   );
 });
 
-test('only adds up what was recorded in the same way', () => {
+test('words to words: what was counted in another unit does not add up', () => {
   const pages = own({ mode: 'count', unit: 'pages' });
-  const sessions = [set('2027-01-01', { mode: 'count', unit: 'pages', value: 20, target: null }), set('2027-01-02', { value: 600 })];
-  assert.equal(lookBack(pages, sessions, SPAN).total, 20);
+  const count = (day: string, unit: string) => set(day, { duration: null, count: 20, unit, onTarget: null });
+  const habitons = [count('2027-01-01', 'pages'), count('2027-01-02', 'words'), count('2027-01-03', 'times')];
+  assert.equal(lookBack(pages, habitons, SPAN).total, 20);
+  assert.equal(lookBack(own({ mode: 'count', unit: null }), habitons, SPAN).total, 20, 'without a word for it, it is times');
 });
 
 test('the address says where somebody is, and nonsense leads to the start', () => {

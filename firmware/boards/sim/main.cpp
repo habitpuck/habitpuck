@@ -101,7 +101,7 @@ EMSCRIPTEN_KEEPALIVE void hp_start() {
 EMSCRIPTEN_KEEPALIVE int hp_frame() {  // returns 1 if the picture changed
   const double now = emscripten_get_now(), dt = now - lastReal;
   lastReal = now;
-  simMs += dt * (app->screen() == Screen::Run ? speed : 1);  // only the set runs faster
+  simMs += dt * (app->screen() == Screen::Run ? speed : 1);  // only what is running goes faster
   lv_tick_inc(uint32_t(dt + 0.5));
   app->tick();
   uiUpdate();

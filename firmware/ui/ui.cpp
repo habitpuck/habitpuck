@@ -273,13 +273,13 @@ std::string plan(const Interval& i) {
   for (auto& s : i.steps) round += i.seconds(s);
   return i.rounds == 1 ? duration(i.total()) : tr(T::amount_rounds, {{"sets", std::to_string(i.rounds)}, {"amount", duration(round)}});
 }
-std::string describe(const Habit& h, int setsToday) {
-  if (setsToday) return tr(T::puck_round, {{"n", std::to_string(setsToday + 1)}, {"sets", std::to_string(h.sets)}});
+std::string describe(const Habit& h, int rounds) {
+  if (rounds) return tr(T::puck_round, {{"n", std::to_string(rounds + 1)}, {"sets", std::to_string(h.sets)}});
   const std::string sets = std::to_string(h.sets);
   if (h.mode == Mode::Interval) return plan(h.interval);
   if (h.mode == Mode::Stopwatch) return tr(T::mode_stopwatch);
   if (h.mode == Mode::Motion) return tr(T::mode_motion);
-  if (h.mode == Mode::Check) return h.sets > 1 ? tr(T::amount_times, {{"n", sets}}) : tr(T::mode_check);
+  if (h.mode == Mode::Check) return tr(T::mode_check);
   if (!h.target) return h.unit;
   return h.sets == 1 ? amount(h, h.target) : tr(T::amount_rounds, {{"sets", sets}, {"amount", amount(h, h.target)}});
 }
@@ -515,7 +515,7 @@ void label(const std::string& name, const lv_img_dsc_t* img, uint32_t color, con
 
 const Habit& habitAt(int index) { return app->config().habits[size_t(index)]; }
 // How far it is, with the round that has been started.
-float progress(const Habit& h, const State& st) { return float(st.completions) + float(st.setsToday) / float(h.sets); }
+float progress(const Habit& h, const State& st) { return float(st.completions) + float(st.rounds) / float(h.sets); }
 
 void wheelScreen(const std::vector<int>& items) {
   const int first = app->pageStart(), size = app->perPage(), n = std::min(size, int(items.size()) - first);
@@ -596,7 +596,7 @@ void singleScreen(const Habit& h) {
   habitIcon(h, 158, 0, -72);
   // "Open today" says less than what the user has tied the habit to.
   const std::string starts = st.look == Look::Open && h.goal.times <= 1 ? cue(h.trigger) : "";
-  const std::string detail = h.goal.atMost ? limit(h.goal, st) : describe(h, st.setsToday);
+  const std::string detail = h.goal.atMost ? limit(h.goal, st) : describe(h, st.rounds);
   lines(262, h.name, {detail, starts.empty() ? standing(h.goal, st) : starts});
   offlineSign();
 }
@@ -660,7 +660,7 @@ void readyScreen(const Habit& h) {
     return;
   }
   const bool done = st.look == Look::Done;
-  lines(58, h.name, {describe(h, st.setsToday), done ? standing(h.goal, st) : cue(h.trigger)});
+  lines(58, h.name, {describe(h, st.rounds), done ? standing(h.goal, st) : cue(h.trigger)});
   if (!done) text(root, tr(T::puck_ready), &font_head, COLOR_CHALK, -40);
   wordButton(130, KIND_COLOR[k], tr(done ? T::puck_again : T::puck_go), done ? &font_small : &font_head, KIND_ON[k], 0, 54,
              [] { app->select(); });
@@ -785,7 +785,7 @@ void countScreen(const Habit& h) {
 }
 
 void resultScreen(const Habit& h) {
-  const Session& s = app->last();
+  const Round& s = app->last();
   const int k = h.kind;
   if (h.goal.atMost) {  // noted, and that is all
     const State st = app->state(h);

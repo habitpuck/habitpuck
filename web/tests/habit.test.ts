@@ -16,6 +16,7 @@ import {
   limitText,
   longDay,
   remindText,
+  resultText,
   setLanguage,
   signalText,
   standingText,
@@ -57,12 +58,11 @@ const progress = (x: Partial<Progress>): Progress => ({
   date: '2027-01-20',
   periodStart: '2027-01-20',
   completions: 0,
-  setsToday: 0,
   lastCompleted: null,
   ...x,
 });
 const level = (percent: number, withAttempts = percent): Level => ({ percent, withAttempts, periods: 30, full: 25 });
-const known = (id: string, name: string): Habit => ({ ...newHabit(), id, name });
+const known = (id: string, name: string): Habit => ({ ...newHabit(), id, name, created: '2027-01-01' });
 
 test('every kind belongs to one domain, and every domain has one', () => {
   assert.equal(DOMAINS.flatMap(kindsOf).length, Object.keys(kinds).length);
@@ -238,4 +238,12 @@ test('languages: plural forms, and English where a text or a language is missing
   assert.equal(ago(new Date(Date.now() - 3 * 3_600_000).toISOString()), '3 hours ago');
   assert.equal(ago(new Date(Date.now() - 3 * 86_400_000).toISOString()), '3 days ago');
   assert.equal(ago(new Date().toISOString()), 'just now');
+});
+
+test('what came of a habiton, in words', () => {
+  const none = { duration: null, count: null, unit: null };
+  assert.equal(resultText(none), '', 'a tap, or nobody knows');
+  assert.equal(resultText({ ...none, duration: 43 }), '43 s');
+  assert.equal(resultText({ ...none, count: 1000, unit: 'words' }), '1000 words');
+  assert.equal(resultText({ ...none, count: 30, unit: 'times' }), '30×');
 });

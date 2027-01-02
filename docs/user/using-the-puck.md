@@ -32,7 +32,7 @@ Habits without a target show a number: how often it was today. Habits that are o
 
 **The rim runs out** whenever the puck waits for you. After seven seconds it goes on by itself: a number you entered is saved, and a habit you have not started yet is closed again.
 
-If you have set several rounds, it counts after the last one. You do not have to do them in one go, but on the same day.
+**Several rounds** count as one, after the last of them. Take your time in between, up to an hour. If you leave it at two of three, it becomes an attempt with the time of both.
 
 If another habit comes "always after" this one, the puck offers it next.
 
@@ -58,11 +58,13 @@ With several times a day, each time counts for itself: if you had your first gla
 
 Tap the cross. Your time so far is logged as an attempt. If you stop within the first three seconds, nothing is stored.
 
+**The doorbell rings?** Swipe down, and it is called off. It stays in the log, but counts for nothing, not even as an attempt.
+
 **Stop on motion:** with a countdown or stopwatch, the puck can stop by itself when it is moved, for example when you let go after a dead hang with the puck in your pocket. It ignores the first five seconds, so you can put it away.
 
 ## Tapped by mistake?
 
-Right after a set you have five seconds to undo it. After that, delete it in the browser under **Log**. Changing an entry or adding one is not possible yet.
+You have five seconds to undo it. With several rounds that takes back the last one. After that, delete it in the browser under **Log**. Changing a habiton or adding one is not possible yet.
 
 ## Missed a day?
 

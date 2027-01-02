@@ -43,13 +43,13 @@ struct Habit {
   bool stopOnMotion = false;
 
   Goal goal;
-  int target = 0, sets = 1;  // no target: 0
+  int target = 0, sets = 1;  // no target: 0, and then there are no rounds either
   Trigger trigger;
 
   Reminder reminder;
   bool once() const { return mode == Mode::Check || mode == Mode::Motion; }  // one tap or one movement is all it takes
   bool timed() const { return mode == Mode::Countdown || mode == Mode::Stopwatch || mode == Mode::Interval; }
-  int goalOfSet() const { return mode == Mode::Interval ? interval.total() : target; }  // what one set has to reach
+  int goalOfRound() const { return mode == Mode::Interval ? interval.total() : target; }
 };
 struct Config {
   int revision = 0;
@@ -60,17 +60,30 @@ struct Config {
 struct Progress {
   std::string id;
   Date date, start;
-  int completions = 0, setsToday = 0;
+  int completions = 0;
   int64_t last = 0;  // day number of the last completion, 0 if none
 };
-struct Session {
-  std::string id, habitId, endedBy;
-  int64_t finishedAt = 0;
-  int value = 0, target = 0;
-  bool finished = true;     // the answer to "Did you finish?"
-  Mode mode = Mode::Check;  // what the value means, even if the habit changes before it is sent
-  std::string unit;
+// One round: what was reached, and what should have been. One or more of them make a habiton.
+struct Round {
+  std::string habitId;
+  int value = 0, target = 0;  // no target: 0
+  int64_t startedAt = 0, endedAt = 0;
+  bool finished = true;  // the answer to "Did you finish?"
   bool counts() const { return finished && value >= target; }
+};
+// One execution of a habit, as it goes into the log. What the fields mean is in contract/data.md.
+struct Habiton {
+  std::string id, habitId;
+  Mode mode = Mode::Check;  // and what the amount means, even if the habit changes before it is sent
+  std::string unit;
+  int64_t startedAt = 0, endedAt = 0, loggedAt = 0;  // UTC, 0 if there is none
+  int amount = 0;                                    // of all rounds: seconds without breaks, or a number. 0 for a tap
+  int rounds = 0, planned = 1;
+  bool asked = false;   // there was something to reach
+  bool missed = false;  // and at least one round did not
+  bool canceled = false;
+  bool whole() const { return rounds >= planned; }
+  bool counts() const { return !canceled && !missed && whole(); }
 };
 
 std::string writeTime(int minutes);
@@ -79,5 +92,7 @@ void to_json(nlohmann::json& j, const Config& c);
 void from_json(const nlohmann::json& j, Config& c);
 void to_json(nlohmann::json& j, const Progress& p);
 void from_json(const nlohmann::json& j, Progress& p);
-void to_json(nlohmann::json& j, const Session& s);
-void from_json(const nlohmann::json& j, Session& s);
+void to_json(nlohmann::json& j, const Habiton& h);
+void from_json(const nlohmann::json& j, Habiton& h);
+// Up to 0.1.1, every round was stored by itself and called a session.
+Habiton fromSession(const nlohmann::json& j);

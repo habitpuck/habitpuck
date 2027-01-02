@@ -1,32 +1,31 @@
-// Every finished set, newest first. Only for corrections, charts are the job of other programs.
+// Every habiton, newest first.
 import { useEffect, useState } from 'preact/hooks';
-import { counts } from '../../../shared/progress.ts';
-import { call, type Habit, type Session, type State } from '../common/api.ts';
+import { addDays } from '../../../shared/calendar.ts';
+import { counts, LOOK_BACK } from '../../../shared/progress.ts';
+import { call, type Habit, type Habiton, type State } from '../common/api.ts';
 import { Disc } from '../common/look.tsx';
-import { amount, longDay, t } from '../common/text.ts';
+import { longDay, resultText, t } from '../common/text.ts';
 import { isAvoided } from '../habits/habit.ts';
+import { Menu } from '../habits/habit-list.tsx';
 
-/** As many as the server sends at once, see sessions() in store.ts. */
-const RECENT = 200;
+/** What came of it, apart from the habit itself. */
+function whatCameOf(h: Habiton): string {
+  if (h.status === 'canceled') return t('web.log.canceled');
+  return [resultText(h), !counts(h) && t('web.log.attempt')].filter(Boolean).join(', ');
+}
 
-function Entry({ session, habit, remove }: { session: Session; habit?: Habit; remove: () => void }) {
-  const value = amount(session, session.value);
-  const short = session.target !== null && session.value < session.target;
-  const text = () => {
-    if (counts(session)) return value;
-    return short ? t('web.log.short', { value, target: amount(session, session.target) }) : t('web.log.unfinished', { value });
-  };
+function Entry({ habiton: h, habit, remove }: { habiton: Habiton; habit?: Habit; remove: () => void }) {
   return (
-    <li class={counts(session) ? undefined : 'missed'}>
+    <li class={counts(h) ? undefined : 'missed'}>
       <span class="row plain">
         {habit && <Disc kind={habit.kind} mode={habit.mode} size={40} rim={false} avoid={isAvoided(habit)} />}
         <span>
-          <strong>{habit?.name ?? session.habitId}</strong>
-          <small>{text()}</small>
+          <strong>{h.habit}</strong>
+          <small>{whatCameOf(h)}</small>
         </span>
       </span>
-      {session.device && <small class="from">{session.device}</small>}
-      <time>{session.finishedAt.slice(11, 16)}</time>
+      {h.puck && <small class="from">{h.puck}</small>}
+      {h.endedAt && <time>{h.endedAt.slice(11, 16)}</time>}
       <button type="button" class="tool text" onClick={remove}>
         {t('web.log.delete')}
       </button>
@@ -34,43 +33,58 @@ function Entry({ session, habit, remove }: { session: Session; habit?: Habit; re
   );
 }
 
+/** The three tables of contract/data.md. */
+function Downloads() {
+  return (
+    <Menu label={t('web.log.download')} named>
+      {(['habitons', 'progress', 'habits'] as const).map((table) => (
+        <a key={table} href={`/api/data/v1/${table}.csv`}>
+          <strong>{t(`web.log.${table}`)}</strong>
+          <small>{t(`web.log.${table}Hint`)}</small>
+        </a>
+      ))}
+    </Menu>
+  );
+}
+
 export function Log({ s, act }: { s: State; act: (f: () => Promise<unknown>) => void }) {
-  const [sessions, setSessions] = useState<Session[] | null>(null);
+  const [habitons, setHabitons] = useState<Habiton[] | null>(null);
   const [all, setAll] = useState(false);
+  const from = addDays(s.today, 1 - LOOK_BACK);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new state means that something may have been added
   useEffect(() => {
-    call<Session[]>('GET', all ? '/api/export.json' : '/api/sessions').then(setSessions, () => setSessions([]));
-  }, [s, all]);
-  const days = [...new Set(sessions?.map((x) => x.day))];
+    call<Habiton[]>('GET', `/api/data/v1/habitons.json${all ? '' : `?from=${from}`}`).then(
+      (x) => setHabitons(x.reverse()),
+      () => setHabitons([]),
+    );
+  }, [s, all, from]);
+  const days = [...new Set(habitons?.map((x) => x.day))];
+  const isMore = !all && Object.values(s.levels).some((x) => x.first && x.first < from);
   return (
     <section>
       <div class="title">
         <h1>{t('web.nav.log')}</h1>
-        {days.length > 0 && (
-          <a class="button" href="/api/export.csv">
-            {t('web.log.csv')}
-          </a>
-        )}
+        {(days.length > 0 || isMore) && <Downloads />}
       </div>
-      {sessions && !days.length && <p>{t('web.log.empty')}</p>}
+      {habitons && !days.length && !isMore && <p>{t('web.log.empty')}</p>}
       {days.map((day) => (
         <div key={day} class="day">
           <h2>{day === s.today ? t('web.log.today') : longDay(day, s.today)}</h2>
           <ul class="list">
-            {sessions
+            {habitons
               ?.filter((x) => x.day === day)
               .map((x) => (
                 <Entry
                   key={x.id}
-                  session={x}
+                  habiton={x}
                   habit={s.habits.find((h) => h.id === x.habitId)}
-                  remove={() => act(() => call('DELETE', `/api/sessions/${x.id}`))}
+                  remove={() => act(() => call('DELETE', `/api/habitons/${x.id}`))}
                 />
               ))}
           </ul>
         </div>
       ))}
-      {!all && sessions?.length === RECENT && (
+      {habitons && isMore && (
         <button type="button" onClick={() => setAll(true)}>
           {t('web.log.all')}
         </button>

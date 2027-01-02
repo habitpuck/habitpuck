@@ -1,8 +1,9 @@
 // What the server answers to: the calls of the pucks and those of the web app. The work is done by the modules in store.ts.
 import type { Server } from 'node:http';
-import type { HabitInput, LogEntry, ServerMode, Session } from '../shared/types.ts';
+import type { HabitInput, ServerMode } from '../shared/types.ts';
 import { type Config, changeConfig, saveConfig, serverInfo } from './config.ts';
-import { sessionsAsCsv } from './csv.ts';
+import { asCsv } from './csv.ts';
+import { HABIT_FIELDS, HABITON_FIELDS, habitonRows, habitRows, PROGRESS_FIELDS, progressRows } from './data.ts';
 import { type Call, Download, found, HttpError, type Routes, router, serve } from './http.ts';
 import { exportSetup, importSetup } from './setup.ts';
 import { type Store, USER } from './store.ts';
@@ -11,7 +12,7 @@ import {
   habitInput,
   Invalid,
   isAnnouncement,
-  isSession,
+  isHandedIn,
   isSyncRequest,
   puckName,
   settingsInput,
@@ -35,13 +36,26 @@ function deviceRoutes({ pucks }: Store, config: () => Config): Routes {
       if (!puck) throw new HttpError(401, 'invalid_token');
       const b = await body();
       if (!isSyncRequest(b)) throw new HttpError(400, 'invalid_request');
-      return pucks.sync(puck, b, isSession);
+      return pucks.sync(puck, b, isHandedIn);
     },
   };
 }
 
-/** So many sets are shown at first. The rest has to be asked for. */
-const RECENT = 200;
+/** What leaves HabitPuck, described in contract/data.md. The web app reads the same. */
+function dataRoutes(store: Store): Routes {
+  const part = ({ query }: Call) => ({ from: query.get('from') ?? undefined, to: query.get('to') ?? undefined });
+  const csv = <T extends object>(name: string, fields: (keyof T & string)[], rows: T[]) =>
+    new Download(`habitpuck-${name}.csv`, 'text/csv; charset=utf-8', asCsv(fields, rows));
+  return {
+    'GET /api/data/v1/habitons.json': (c) => habitonRows(store, USER, part(c)),
+    'GET /api/data/v1/habitons.csv': (c) => csv('habitons', HABITON_FIELDS, habitonRows(store, USER, part(c))),
+    'GET /api/data/v1/habits.json': () => habitRows(store, USER),
+    'GET /api/data/v1/habits.csv': () => csv('habits', HABIT_FIELDS, habitRows(store, USER)),
+    'GET /api/data/v1/progress.json': (c) => progressRows(store, USER, part(c)),
+    'GET /api/data/v1/progress.csv': (c) => csv('progress', PROGRESS_FIELDS, progressRows(store, USER, part(c))),
+  };
+}
+
 const MAX_SETUP = 50_000_000; // the log of many years
 
 /** Called by the web app. */
@@ -58,11 +72,6 @@ function webRoutes(store: Store, config: () => Config): Routes {
     const known = pucks.all(USER).map((p) => p.id);
     if (h.pucks && !h.pucks.every((p) => known.includes(p))) throw new Invalid('pucks');
     return h;
-  };
-  /** The log only knows the id of a puck. */
-  const named = (sessions: Session[]): LogEntry[] => {
-    const names = new Map(pucks.all(USER).map((p) => [p.id, p.name]));
-    return sessions.map(({ puck, ...s }) => ({ ...s, device: names.get(puck ?? '') ?? null }));
   };
   return {
     'GET /api/state': () => ({
@@ -84,7 +93,6 @@ function webRoutes(store: Store, config: () => Config): Routes {
     },
     'PUT /api/habits/:id': async ({ id, body }) => ({ id: habits.save(USER, placed(habitInput(await body())), habit(id).id) }),
     'PUT /api/habits/:id/archived': async ({ id, body }) => habits.archive(USER, habit(id).id, (await field(body, 'archived')) === true),
-    'POST /api/habits/:id/sessions': ({ id }) => log.tickOff(USER, habit(id)),
     'POST /api/import': async ({ body }) => {
       const b = await body();
       const file = habitFile(b);
@@ -101,16 +109,7 @@ function webRoutes(store: Store, config: () => Config): Routes {
     },
     'POST /api/setup': async ({ body }) => importSetup(store, USER, setupFile(await body(MAX_SETUP))),
 
-    /** The latest ones, or all of a period with from and to. */
-    'GET /api/sessions': ({ query }) => {
-      const from = query.get('from') ?? undefined;
-      const to = query.get('to') ?? undefined;
-      return named(log.list(USER, from || to ? { from, to } : { limit: RECENT }));
-    },
-    'DELETE /api/sessions/:id': ({ id }) => log.remove(USER, id),
-    'GET /api/export.json': () => named(log.list(USER)),
-    'GET /api/export.csv': () =>
-      new Download('habitpuck.csv', 'text/csv; charset=utf-8', sessionsAsCsv(named(log.list(USER)), habits.all(USER, true))),
+    'DELETE /api/habitons/:id': ({ id }) => log.remove(USER, id),
 
     'GET /api/announcements': () => pucks.announcements(),
     'POST /api/pucks': async ({ body }) => {
@@ -129,7 +128,7 @@ function webRoutes(store: Store, config: () => Config): Routes {
 export function createApp(start: Config, open: (mode: ServerMode) => Store, dist: string): Server {
   let config = start;
   let store = open(config.mode);
-  const routesOf = (s: Store) => router({ ...deviceRoutes(s, () => config), ...webRoutes(s, () => config), ...own });
+  const routesOf = (s: Store) => router({ ...deviceRoutes(s, () => config), ...webRoutes(s, () => config), ...dataRoutes(s), ...own });
 
   /** Every mode has data of its own. The language comes along, it is the same person. */
   const change = (mode: ServerMode) => {

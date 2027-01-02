@@ -3,7 +3,7 @@ info:
   title: HabitPuck device API
   version: 1.0.0-draft
   description: |
-    One call per sync. The puck sends finished sessions and its current config
+    One call per sync. The puck sends its habitons and its current config
     revision. The server answers with what it accepted, current progress and,
     only if it changed, the new config. The token identifies the puck, and
     through it the user, so requests carry no user id.
@@ -55,7 +55,7 @@ paths:
   /api/device/v1/sync:
     post:
       operationId: sync
-      summary: Upload finished sessions and fetch config and progress
+      summary: Hand in habitons and fetch config and progress
       requestBody:
         required: true
         content:
@@ -116,7 +116,7 @@ components:
           description: Only with accepted
     SyncRequest:
       type: object
-      required: [device, configRevision, sessions]
+      required: [device, configRevision, habitons]
       properties:
         device:
           $ref: "#/components/schemas/DeviceStatus"
@@ -124,12 +124,12 @@ components:
           type: integer
           minimum: 0
           description: Revision stored on the puck, 0 if none
-        sessions:
+        habitons:
           type: array
           maxItems: 100
           description: Oldest first. If more are queued, the puck syncs again.
           items:
-            $ref: "#/components/schemas/Session"
+            $ref: "#/components/schemas/RawHabiton"
     DeviceInfo:
       type: object
       description: What a puck says about itself once, when it is set up
@@ -181,10 +181,14 @@ components:
         battery: { type: boolean }
         clock: { type: boolean, description: Keeps the time while asleep, so reminders are punctual }
         display: { type: integer, minimum: 1, description: Diameter in pixels }
-    Session:
+    RawHabiton:
       type: object
-      description: One finished set, in the product's words a habiton. Sent again until the server lists its id as accepted or rejected.
-      required: [id, habitId, finishedAt, value, target, endedBy]
+      description: |
+        One execution of a habit, as a puck hands it in. Sent again until the
+        server lists its id as accepted or rejected. What the fields mean is in
+        data.md. The server adds the rest: the day, the puck, and what the habit
+        is about.
+      required: [id, habitId, trackMode, startedAt, endedAt, loggedAt, duration, count, unit, onTarget, status]
       properties:
         id:
           type: string
@@ -192,56 +196,85 @@ components:
           description: Created on the puck. The server ignores ids it already has.
         habitId:
           $ref: "#/components/schemas/Slug"
-        finishedAt:
+        trackMode:
+          $ref: "#/components/schemas/Mode"
+        startedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Of the first round. Only with a clock.
+        endedAt:
           type: string
           format: date-time
-          description: With UTC offset
-        value:
-          type: integer
-          minimum: 1
-          description: Seconds for countdown, stopwatch and interval, the number for count, 1 for check and motion
-        target:
+          description: With UTC offset. Its date is the day it counts for.
+        loggedAt:
+          type: string
+          format: date-time
+          description: When the user was done with it, not when it is sent
+        duration:
           type: [integer, "null"]
           minimum: 1
-          description: |
-            Target that applied when the set was done, for interval the length of
-            the whole timer. Null for check, motion and stopwatch, which have none, and for
-            count without one. The set counts only if value >= target. Sets that miss it are stored, but do
-            not count.
-        finished:
-          type: boolean
-          default: true
-          description: |
-            The answer to "Did you finish?", which the puck asks once a countdown
-            or an interval timer has run out. A set answered with no is stored,
-            but does not count. Until the user has answered, the puck keeps it.
-        endedBy:
-          type: string
-          enum: [target, user, motion]
-        mode:
-          $ref: "#/components/schemas/Mode"
+          description: Seconds of all rounds, without breaks. Null without a clock.
+        count:
+          type: [number, "null"]
+          exclusiveMinimum: 0
+          description: The number of all rounds. Null if nothing was counted.
         unit:
           type: [string, "null"]
           minLength: 1
           maxLength: 20
+          description: What count means. "times" if the habit has no word for it.
+        onTarget:
+          type: [boolean, "null"]
           description: |
-            Together with mode it says what value means, and it stays that way: if
-            the user counts words instead of pages one day, old sets remain pages.
-            If both are missing, the server takes them from the habit.
+            Whether every round reached what the habit asked for, and whether
+            there were enough of them. No if the answer to "Did you finish?"
+            was no. Until the user has answered, the puck keeps it. Null if
+            there was nothing to reach.
+        status:
+          type: string
+          enum: [finished, canceled]
+          description: Canceled while the clock was running. Without duration, count and onTarget.
+      allOf:
+        - if:
+            properties: { trackMode: { enum: [check, motion] } }
+          then:
+            properties:
+              startedAt: { type: "null" }
+              duration: { type: "null" }
+              count: { type: "null" }
+              onTarget: { type: "null" }
+        - if:
+            properties: { trackMode: { enum: [countdown, stopwatch, interval] } }
+          then:
+            properties:
+              count: { type: "null" }
+        - if:
+            properties: { count: { type: "null" } }
+          then:
+            properties: { unit: { type: "null" } }
+          else:
+            properties: { unit: { type: string } }
+        - if:
+            properties: { status: { const: canceled } }
+          then:
+            properties:
+              duration: { type: "null" }
+              count: { type: "null" }
+              onTarget: { type: "null" }
     SyncResponse:
       type: object
-      required: [serverTime, acceptedSessionIds, rejectedSessions, config, progress]
+      required: [serverTime, acceptedHabitonIds, rejectedHabitons, config, progress]
       properties:
         serverTime:
           type: string
           format: date-time
-        acceptedSessionIds:
+        acceptedHabitonIds:
           type: array
           description: Stored now or earlier. The puck removes them from its queue.
           items:
             type: string
             format: uuid
-        rejectedSessions:
+        rejectedHabitons:
           type: array
           description: Can never be stored. The puck removes them from its queue, too.
           items:
@@ -267,9 +300,9 @@ components:
     ProgressItem:
       type: object
       description: |
-        The puck adds its own queued sessions on top. Offline, it starts again
+        The puck adds its own queued habitons on top. Offline, it starts again
         at zero when periodStart or date is no longer current.
-      required: [id, date, periodStart, completions, setsToday, lastCompleted]
+      required: [id, date, periodStart, completions, lastCompleted]
       properties:
         id:
           $ref: "#/components/schemas/Slug"
@@ -285,10 +318,6 @@ components:
           type: integer
           minimum: 0
           description: Completions in the current period, compared with goal.times
-        setsToday:
-          type: integer
-          minimum: 0
-          description: Sets done today that do not add up to a completion yet
         lastCompleted:
           type: [string, "null"]
           format: date
@@ -335,7 +364,7 @@ components:
         atMost:
           const: true
           description: |
-            A set then records that it has happened, and completions counts how
+            A habiton then records that it has happened, and completions counts how
             often. It is never open or done, and it is no part of the day's progress.
         period:
           type: string
@@ -451,7 +480,9 @@ components:
           type: integer
           minimum: 1
           maximum: 20
-          description: Sets on the same calendar day that make one completion
+          description: |
+            Rounds that belong together. They make one habiton, as long as no more
+            than an hour lies between them. Only with a target.
         goal:
           description: |
             Null if there is no target: every time is counted, nothing is ever open or done.
@@ -475,7 +506,7 @@ components:
           description: |
             What the puck does besides its display when a countdown is over, and
             at every change of an interval timer. Empty for the others, there the
-            user ends the set and needs no signal. A puck uses what it is
+            user ends it and needs no signal. A puck uses what it is
             capable of and never replaces one signal by another.
           items:
             $ref: "#/components/schemas/Signal"
@@ -511,6 +542,7 @@ components:
           then:
             properties:
               target: { type: "null" }
+              sets: { const: 1 }
         - if:
             properties:
               mode: { enum: [check, count, interval, motion] }
@@ -654,12 +686,14 @@ components:
       type: object
       description: |
         Everything that somebody has set up, as a backup or for moving. Not part
-        of the device API. Importing it replaces the settings and the habits in it. Other habits go to the archive, and no entry of the log is ever
+        of the device API. Importing it replaces the settings and the habits in it. Other habits go to the archive, and no habiton is ever
         deleted. Tokens are not in there, so pucks have to be connected again.
       required: [format, version, settings, pucks, habits]
       properties:
         format: { const: habitpuck/setup }
-        version: { const: 1 }
+        version:
+          const: 2
+          description: Files with version 1 can still be read. They have sessions instead of habitons, one for every round.
         settings:
           type: object
           required: [language, timezone]
@@ -686,21 +720,23 @@ components:
               - type: object
                 required: [pucks]
                 properties:
+                  created: { type: string, format: date, description: The day it was made }
                   archived: { type: boolean }
+                  archivedOn: { type: string, format: date }
                   pucks:
                     type: [array, "null"]
                     description: Ids of the pucks that show it, null for all of them
                     items: { type: string }
-        sessions:
+        habitons:
           type: array
-          description: The log, if wanted
+          description: |
+            The log, if wanted. Every field as in data.yaml, only without what the
+            habit is about, and with the id of the puck instead of its name.
           items:
-            allOf:
-              - $ref: "#/components/schemas/Session"
-              - type: object
-                required: [puck, mode]
-                properties:
-                  puck: { type: [string, "null"] }
+            type: object
+            required: [id, habitId, trackMode, day, startedAt, endedAt, loggedAt, duration, count, unit, onTarget, status, source, puck, changedAt]
+            properties:
+              puck: { type: [string, "null"] }
     Error:
       type: object
       required: [error]

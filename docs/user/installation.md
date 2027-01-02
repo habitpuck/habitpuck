@@ -40,7 +40,9 @@ Two more are for Docker only, and the web app does not know them. Put them into 
 | Variable | Default | Meaning |
 |---|---|---|
 | `HP_DOCKER_PORT` | `8080` | port on the host, e.g. `127.0.0.1:8080` |
-| `HP_DOCKER_DATA` | `./data` | folder for data and `habitpuck.ini` |
+| `HP_DOCKER_DATA` | `./data` | folder for data and `habitpuck.ini`, on a disk of that computer |
+
+**Keep the data folder off network shares** (SMB or NFS). The database is a single file that is written to all the time, and a share does not lock it reliably. In the end it may be damaged. On a NAS, a folder on its own disks is right. Backups can go wherever you like.
 
 ## Access
 
@@ -51,7 +53,7 @@ HabitPuck has no login. Make it reachable only in your home network or through a
 There are two ways to back up:
 
 - **The whole folder.** All data is in `data`, `habitpuck.ini` included. Stop the container briefly and copy it. This is the complete backup, connected pucks included.
-- **A file from the web app.** In the settings, **Export everything** saves habits, targets, reminders, pucks and settings, and the log if you tick it. You can read the file, and it also works with another version or on another server.
+- **A file from the web app.** In the settings, **Export everything** saves habits, targets, reminders, pucks and settings, and the log if you tick it. You can read the file, and it also works with a newer version or on another server.
 
 **Import a setup** in the settings reads such a file. What is in it wins, other habits go to the archive, and nothing is ever deleted from your log. Pucks have to be connected again afterwards, because the file holds no keys.
 

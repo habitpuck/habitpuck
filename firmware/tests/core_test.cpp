@@ -96,8 +96,8 @@ static json answer(json habits) {
       if (!h.contains(k)) h[k] = v;
   }
   return {{"serverTime", ""},
-          {"acceptedSessionIds", json::array()},
-          {"rejectedSessions", json::array()},
+          {"acceptedHabitonIds", json::array()},
+          {"rejectedHabitons", json::array()},
           {"progress", json::array()},
           {"config", {{"revision", 1}, {"language", "en"}, {"posixTimezone", TZ}, {"habits", habits}}}};
 }
@@ -183,7 +183,7 @@ TEST("a new puck says hello with a code until someone adds it") {
   CHECK(a.screen() == Screen::List && a.config().habits.size() == 11);
 }
 
-TEST("removed in the browser: keeps unsent sets and says hello again") {
+TEST("removed in the browser: keeps what is unsent and says hello again") {
   Puck p(example());
   p.run("breathe", 61);
   p.a.back();
@@ -194,7 +194,7 @@ TEST("removed in the browser: keeps unsent sets and says hello again") {
   CHECK(p.a.screen() == Screen::Unpaired && p.a.queued() == kept && p.f.path == "/api/device/v1/announce");
 }
 
-// --- the course of a set -------------------------------------------------------------
+// --- the course of a habiton -------------------------------------------------------------
 
 TEST("every habit keeps its place when it is done, only what is of no concern today moves back") {
   Puck p(answer({{{"id", "a"}},
@@ -253,7 +253,7 @@ TEST("on a door: every movement counts once, also while asleep") {
   Puck p(answer({{{"id", "fridge"}, {"goal", nullptr}, {"mode", "motion"}}}));
   p.a.motion();
   p.a.motion();  // the same door, still swinging
-  CHECK(p.state("fridge").completions == 1 && p.a.last().endedBy == "motion");
+  CHECK(p.state("fridge").completions == 1 && p.a.last().value == 1);
   wait(p.f, p.a, 36);
   CHECK(p.a.screen() == Screen::Sleep);
   p.a.motion();
@@ -262,12 +262,12 @@ TEST("on a door: every movement counts once, also while asleep") {
   two.go("walk");
   two.a.select();
   two.a.motion();
-  CHECK(two.a.screen() == Screen::Run && two.a.queued() == 0);  // nobody loses a running set
+  CHECK(two.a.screen() == Screen::Run && two.a.queued() == 0);  // nobody loses what is running
   // A tap counts as well, and there may be a limit.
   Puck less(answer({{{"id", "fridge"}, {"goal", {{"times", 2}, {"period", "day"}, {"atMost", true}}}, {"mode", "motion"}}}));
   less.a.motion();
   less.a.select();
-  CHECK(less.state("fridge").completions == 2 && less.state("fridge").look == Look::Avoid && less.a.last().mode == Mode::Motion);
+  CHECK(less.state("fridge").completions == 2 && less.state("fridge").look == Look::Avoid);
 }
 
 TEST("a result goes away by itself") {
@@ -342,17 +342,143 @@ TEST("counting: a missed number is stored but does not count, undo removes it") 
   p.a.adjust(-2);
   p.a.select();
   CHECK(p.a.screen() == Screen::Result && !p.a.last().counts());
-  CHECK(json::parse(p.f.saved)["queue"].size() == 1);
+  CHECK(json::parse(p.f.saved)["open"].size() == 1 && p.a.queued() == 0);  // two more rounds to go
   p.a.undo();
-  CHECK(p.a.queued() == 0);
-  for (int i = 0; i < 2; i++) {
+  CHECK(json::parse(p.f.saved)["open"].empty());
+  const int before = p.state("push-ups").completions;
+  for (int i = 1; i <= 3; i++) {
     p.go("push-ups");
     p.a.select();
     p.a.back();
+    CHECK(p.state("push-ups").rounds == i % 3 && p.state("push-ups").completions == before + i / 3);
   }
   CHECK(p.a.config().habits[2].unit.empty());
-  const State s = p.state("push-ups");  // the third set completes 3 x 10
-  CHECK(s.completions == 2 && s.done && s.setsToday == 0);
+}
+
+// What the puck hands in once nobody can undo it any more.
+static json handedIn(Puck& p) {
+  wait(p.f, p.a, 6);
+  p.a.onResponse(0, "");
+  p.a.wake();
+  return json::parse(p.f.sent)["habitons"];
+}
+static const json THREE = {{"id", "hang"}, {"mode", "countdown"}, {"target", 60}, {"sets", 3}};
+
+TEST("all rounds are one habiton, the breaks between them are not part of it") {
+  Puck p(answer({THREE}), at(2027, 1, 20, 6, 30));
+  for (int i = 0; i < 3; i++) {
+    p.run("hang", 61);
+    p.a.back();
+    wait(p.f, p.a, 20);
+  }
+  const json all = handedIn(p);
+  CHECK(all.size() == 1 && all[0]["duration"] == 180 && all[0]["onTarget"] == true && all[0]["count"] == nullptr);
+  const std::string start = all[0]["startedAt"], end = all[0]["endedAt"];
+  CHECK(start.substr(0, 16) == "2027-01-20T07:30" && end.substr(0, 16) == "2027-01-20T07:33" && all[0]["loggedAt"] == end);
+  CHECK(p.state("hang").done && p.state("hang").rounds == 0);
+}
+
+TEST("two rounds of three are an attempt, once nobody comes back for an hour") {
+  Puck p(answer({THREE}));
+  for (int i = 0; i < 2; i++) {
+    p.run("hang", 61);
+    p.a.back();
+  }
+  App again(p.f);  // survives a restart
+  CHECK(again.queued() == 0 && again.state(again.config().habits[0]).rounds == 2);
+  CHECK(handedIn(p).empty());
+  p.f.t += 50 * 60;
+  p.a.wake();
+  CHECK(p.a.queued() == 0 && p.state("hang").rounds == 2);
+  p.f.t += 11 * 60;
+  const json all = handedIn(p);
+  CHECK(all.size() == 1 && all[0]["duration"] == 120 && all[0]["onTarget"] == false && all[0]["status"] == "finished");
+  CHECK(!p.state("hang").done && p.state("hang").rounds == 0);
+}
+
+TEST("one weak round makes it an attempt, undo takes back only the last one") {
+  Puck p(answer({THREE}));
+  p.run("hang", 61);
+  p.a.back();
+  p.go("hang");
+  p.a.select();
+  wait(p.f, p.a, 43);
+  p.a.select();
+  CHECK(!p.a.last().counts() && p.state("hang").rounds == 2);
+  p.a.undo();
+  CHECK(p.state("hang").rounds == 1);
+  p.run("hang", 61, false);
+  p.a.back();
+  p.run("hang", 61);
+  CHECK(p.a.queued() == 1);
+  p.a.undo();
+  CHECK(p.a.queued() == 0 && p.state("hang").rounds == 2);
+  p.run("hang", 61);
+  p.a.back();
+  const json all = handedIn(p);
+  CHECK(all.size() == 1 && all[0]["duration"] == 180 && all[0]["onTarget"] == false);
+}
+
+TEST("called off: the phone rang, so it was started and nothing came of it") {
+  Puck p(answer({{{"id", "squat"}, {"mode", "stopwatch"}}, THREE}));
+  p.go("squat");
+  p.a.select();
+  wait(p.f, p.a, 2);
+  p.a.back();  // a slip of the finger
+  CHECK(p.a.screen() == Screen::List && p.a.queued() == 0);
+  p.go("squat");
+  p.a.select();
+  wait(p.f, p.a, 38);
+  p.a.back();
+  CHECK(p.a.screen() == Screen::List && p.a.queued() == 1 && p.state("squat").look == Look::Open);
+  const json x = handedIn(p)[0];
+  CHECK(x["status"] == "canceled" && x["duration"] == nullptr && x["onTarget"] == nullptr && x["startedAt"] != nullptr);
+  p.a.onResponse(0, "");
+  p.run("hang", 61);
+  p.a.back();
+  p.go("hang");
+  p.a.select();
+  wait(p.f, p.a, 30);
+  p.a.back();  // the round before is still worth something
+  CHECK(p.a.queued() == 1 && p.state("hang").rounds == 1);
+}
+
+TEST("a tap has a moment, a number has a unit, and neither has a duration") {
+  Puck p(answer(
+      {{{"id", "water"}}, {{"id", "push-ups"}, {"mode", "count"}, {"target", 10}}, {{"id", "ride"}, {"mode", "count"}, {"unit", "km"}}}));
+  p.go("water");
+  p.a.back();
+  for (const char* id : {"push-ups", "ride"}) {
+    p.go(id);
+    p.a.select();
+    p.a.back();
+  }
+  const json all = handedIn(p);
+  for (auto& x : all) CHECK(x["startedAt"] == nullptr && x["endedAt"] != nullptr && x["duration"] == nullptr);
+  CHECK(all[0]["count"] == nullptr && all[0]["unit"] == nullptr && all[0]["onTarget"] == nullptr);
+  CHECK(all[1]["count"] == 10 && all[1]["unit"] == "times" && all[1]["onTarget"] == true);
+  CHECK(all[2]["count"] == 1 && all[2]["unit"] == "km" && all[2]["onTarget"] == nullptr);
+}
+
+TEST("what an older version has not sent yet is not lost") {
+  Puck p(answer({{{"id", "hang"}, {"mode", "countdown"}, {"target", 60}}}));
+  json old = json::parse(p.f.saved);
+  const json set{{"id", "00000000-0000-4000-8000-00000000000a"},
+                 {"habitId", "hang"},
+                 {"endedBy", "user"},
+                 {"at", at(2027, 1, 20, 6)},
+                 {"value", 43},
+                 {"target", 60},
+                 {"finished", true},
+                 {"mode", "countdown"},
+                 {"unit", ""}};
+  old["queue"] = {set};
+  old.erase("habitons");
+  p.f.saved = old.dump();
+  App now(p.f);
+  CHECK(now.queued() == 1);
+  const json x = json::parse(p.f.sent)["habitons"][0];
+  CHECK(x["duration"] == 43 && x["onTarget"] == false && x["startedAt"] == "2027-01-20T06:59:17+01:00");
 }
 
 TEST("counting without a target: starts at one, and the steps grow") {
@@ -398,7 +524,7 @@ TEST("countdown: ready, go, and the question at the end") {
   wait(p.f, p.a, 61);
   CHECK(p.a.screen() == Screen::Ask && p.a.queued() == 0 && p.a.saysYes());
   p.a.select();
-  CHECK(p.a.screen() == Screen::Result && p.a.last().value == 60 && p.a.last().endedBy == "target" && p.a.last().counts());
+  CHECK(p.a.screen() == Screen::Result && p.a.last().value == 60 && p.a.last().counts());
 }
 
 TEST("not finished after all: stored, does not count") {
@@ -418,8 +544,8 @@ TEST("not finished after all: stored, does not count") {
   wait(p.f, p.a, 6);
   p.a.onResponse(0, "");
   p.a.wake();
-  const json sent = json::parse(p.f.sent)["sessions"][0];
-  CHECK(sent["finished"] == false && sent["mode"] == "countdown" && sent["unit"] == nullptr);
+  const json sent = json::parse(p.f.sent)["habitons"][0];
+  CHECK(sent["onTarget"] == false && sent["status"] == "finished" && sent["trackMode"] == "countdown" && sent["duration"] == 60);
 }
 
 TEST("without an answer for seven seconds the puck goes on by itself") {
@@ -490,7 +616,7 @@ TEST("stopped early: 40 of 60 s is stored and does not count, a slip of the fing
   p.a.select();
   wait(p.f, p.a, 40);
   p.a.motion();
-  CHECK(p.a.last().value >= 39 && p.a.last().value < 60 && !p.a.last().counts() && p.a.last().endedBy == "motion");
+  CHECK(p.a.last().value >= 39 && p.a.last().value < 60 && !p.a.last().counts());
   p.a.back();
   p.run("stand-on-one-leg", 61);
   CHECK(p.a.last().counts());
@@ -509,7 +635,7 @@ TEST("a stopwatch has no target, whatever it records counts") {
   CHECK(p.a.screen() == Screen::Result && p.a.last().counts() && p.a.last().value >= 3699 && p.a.last().target == 0);
 }
 
-TEST("whatever changes in the browser, a running set goes on") {
+TEST("whatever changes in the browser, what is running goes on") {
   Puck p(example());
   p.go("breathe");
   p.a.select();
@@ -535,7 +661,6 @@ TEST("a habit to avoid is never open or done, it is only noted when it happens")
                     {"date", "2027-01-20"},
                     {"periodStart", "2027-01-01"},
                     {"completions", 1},
-                    {"setsToday", 0},
                     {"lastCompleted", "2027-01-08"}}};
   Puck p(r);
   CHECK(p.idOf(p.a.items()[0]) == "read" && p.idOf(p.a.items()[1]) == "alcohol" && p.idOf(p.a.items()[3]) == "off");
@@ -583,6 +708,7 @@ TEST("an interval timer goes from step to step, without a break at the very end"
   CHECK(p.a.screen() == Screen::Ask && p.f.last == Signal::Done);
   p.a.answer(true);
   CHECK(p.a.last().value == 70 * 60 && p.a.last().counts());
+  CHECK(i.worked(70 * 60) == 60 * 60 && i.worked(24 * 60) == 20 * 60 && i.worked(30 * 60) == 25 * 60);  // breaks are no work
   App again(p.f);
   CHECK(again.config().habits[0].interval.total() == 70 * 60 && again.config().habits[0].interval.steps[1].length == 5);
 }
@@ -650,7 +776,7 @@ TEST("a failed sync keeps the queue, a restart keeps everything, nothing is sent
   CHECK(json::parse(p.f.saved)["config"] == json(again.config()));
   json ok = example();
   ok["config"] = nullptr;
-  ok["acceptedSessionIds"] = {json::parse(p.f.sent)["sessions"][0]["id"]};
+  ok["acceptedHabitonIds"] = {json::parse(p.f.sent)["habitons"][0]["id"]};
   again.onResponse(200, ok.dump());
   CHECK(again.queued() == 0 && !again.offline());
 }
@@ -675,7 +801,7 @@ TEST("offline into the next day: daily progress starts again, monthly stays") {
   p.a.tick();
   CHECK(p.state("breathe").completions == 0);
   CHECK(p.state("call-a-friend").completions == 2);
-  CHECK(p.state("push-ups").completions == 1 && p.state("push-ups").setsToday == 0);
+  CHECK(p.state("push-ups").completions == 1);
 }
 
 TEST("whatever a newer server knows falls back to something neutral") {
@@ -691,7 +817,7 @@ TEST("whatever a newer server knows falls back to something neutral") {
 
 TEST("garbage from the server or in the storage does not hurt") {
   Puck p(example());
-  for (const char* bad : {"<html>", "[]", R"({"progress":[{"id":7}]})", R"({"acceptedSessionIds":[1]})"}) {
+  for (const char* bad : {"<html>", "[]", R"({"progress":[{"id":7}]})", R"({"acceptedHabitonIds":[1]})"}) {
     p.a.wake();
     p.a.onResponse(200, bad);
     CHECK(p.a.offline() && p.a.config().habits.size() == 11);
@@ -726,7 +852,6 @@ TEST("every few days counts from the last time, also offline") {
                     {"date", "2027-01-20"},
                     {"periodStart", "2027-01-20"},
                     {"completions", 0},
-                    {"setsToday", 0},
                     {"lastCompleted", "2027-01-18"}}};
   Puck p(r);
   CHECK(p.state("plants").done && p.state("plants").nextIn == 1);

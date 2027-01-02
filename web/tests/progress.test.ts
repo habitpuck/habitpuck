@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { posixTimezone } from '../server/timezone.ts';
 import { addDays, daysBetween, localDay, localIso, weekday } from '../shared/calendar.ts';
-import { canFallShort, type Days, levelOf, levelStart, recentLevel, tallyOf } from '../shared/progress.ts';
+import { canFallShort, type Days, levelOf, levelStart, recentLevel } from '../shared/progress.ts';
 import type { Goal, HabitInput } from '../shared/types.ts';
 import { clock, done, freshStore, habit, progress, USER } from './helpers.ts';
 
@@ -25,7 +25,7 @@ test('a day begins where the user lives', () => {
 test('a missed target is stored but does not count', () => {
   clock.set('2027-01-20');
   const s = freshStore();
-  const id = s.habits.save(USER, habit({ mode: 'stopwatch' }));
+  const id = s.habits.save(USER, habit());
   done(s, id, '2027-01-20', 40);
   assert.equal(progress(s, id).completions, 0);
   assert.equal(s.log.list(USER).length, 1);
@@ -42,19 +42,15 @@ test('a limit: how often it happened in this period, and when last', () => {
   assert.deepEqual([progress(s, id).completions, progress(s, id).lastCompleted], [2, '2026-12-12']);
 });
 
-test('sets and weekly goals', () => {
+test('weekly goals, and none at all', () => {
   clock.set('2027-01-20');
   const s = freshStore();
   const push = s.habits.save(USER, habit({ name: 'Push-ups', mode: 'count', target: 10, sets: 3, goal: { times: 2, period: 'week' } }));
   const dance = s.habits.save(USER, habit({ name: 'Dance', goal: null }));
-  for (let i = 0; i < 3; i++) done(s, push, '2027-01-18', 10, 10);
-  for (let i = 0; i < 2; i++) done(s, push, '2027-01-19', 10, 10); // two sets left over, they expire
-  done(s, push, '2027-01-20', 10, 10);
-  const { completions, setsToday, periodStart, lastCompleted } = progress(s, push);
-  assert.deepEqual(
-    { completions, setsToday, periodStart, lastCompleted },
-    { completions: 1, setsToday: 1, periodStart: '2027-01-18', lastCompleted: '2027-01-18' },
-  );
+  done(s, push, '2027-01-18', 30, 30); // three rounds of 10
+  done(s, push, '2027-01-19', 20, 30); // and two, which is an attempt
+  const { completions, periodStart, lastCompleted } = progress(s, push);
+  assert.deepEqual([completions, periodStart, lastCompleted], [1, '2027-01-18', '2027-01-18']);
   done(s, dance, '2027-01-20');
   assert.deepEqual([progress(s, dance).completions, s.log.levels(USER)[dance].full], [1, 1], 'no goal, only days');
 });
@@ -63,7 +59,7 @@ const TODAY = '2027-03-31'; // a Wednesday
 const FROM = '2027-03-02'; // 30 days, today included
 const range = (from: string, to: string, step = 1) =>
   Array.from({ length: Math.floor(daysBetween(from, to) / step) + 1 }, (_, i) => addDays(from, i * step));
-/** Every set reached its target. */
+/** Every time reached its target. */
 const only = (done: Days) => ({ done, tried: done });
 const level = (goal: Goal | null, days: string[], from = FROM) => {
   const { percent, periods } = recentLevel(only(new Map(days.map((d) => [d, 1]))), goal, from, TODAY);
@@ -118,13 +114,13 @@ test('level: without a goal it is on how many days it happened', () => {
 });
 
 test('level: attempts are a number of their own', () => {
-  const sets = range(FROM, '2027-03-30').map((day, i) => ({ day, all: i % 3 ? 1 : 0, counted: i % 3 === 1 ? 1 : 0 }));
-  const { percent, withAttempts, full } = recentLevel(tallyOf(sets, 1), daily, FROM, TODAY);
+  const days = range(FROM, '2027-03-30');
+  const done = new Map(days.map((day, i) => [day, +(i % 3 === 1)]));
+  const tried = new Map(days.map((day, i) => [day, +(i % 3 > 0)]));
+  const { percent, withAttempts, full } = recentLevel({ done, tried }, daily, FROM, TODAY);
   assert.deepEqual([percent, withAttempts, full], [34, 66, 10]);
-  const rounds = tallyOf([{ day: TODAY, all: 2, counted: 2 }], 3);
-  assert.deepEqual([rounds.done.get(TODAY), rounds.tried.get(TODAY)], [0, 1], 'two of three rounds are an attempt');
-  const once = tallyOf([{ day: TODAY, all: 3, counted: 1 }], 1);
-  assert.equal(recentLevel(once, daily, TODAY, TODAY).withAttempts, 100, 'it does not matter how many it took');
+  const third = { done: new Map([[TODAY, 1]]), tried: new Map([[TODAY, 3]]) };
+  assert.equal(recentLevel(third, daily, TODAY, TODAY).withAttempts, 100, 'it does not matter how many it took');
 });
 
 test('attempts only where somebody can fall short', () => {

@@ -8,7 +8,7 @@ Core, interface and virtual puck work. The first real board follows in [M4](../d
 firmware/
 ├── core/               everything the puck decides
 │   ├── model           what a habit is, read from the contract
-│   ├── app             course of a set, what is open, what comes next
+│   ├── app             course of a habiton, what is open, what comes next
 │   ├── interval        where a running interval timer is
 │   ├── reminders       when to remind, and what of
 │   ├── sync            saying hello, sending, receiving
@@ -40,6 +40,6 @@ Whether your board fits: [supported hardware](../docs/user/hardware.md). To add 
 6. Before sleeping, set the alarm of the clock to `app.nextReminder()`.
 7. Add the board to `web/ui/src/pucks/boards.ts` and to the [list](../docs/user/hardware.md).
 8. Fonts and icons exist for 466 pixels only. For another size, `design/build.mjs` has to make a second set.
-9. Try every mode, restart in the middle of a set, and use it without Wi-Fi for a day.
+9. Try every mode, restart in the middle of a round, and use it without Wi-Fi for a day.
 
 `core/` and `ui/` should not need any change. If they do, open an issue first.

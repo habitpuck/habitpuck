@@ -89,39 +89,71 @@ export interface HabitInput {
 }
 export interface Habit extends HabitInput {
   id: string;
+  /** The day it was made. */
+  created: string;
   archived?: boolean;
+  /** The day it went to the archive. */
+  archivedOn?: string;
 }
-export interface SessionInput {
+
+/** One execution of a habit, as a puck hands it in. What the fields mean is in contract/data.md. */
+export interface RawHabiton {
   id: string;
   habitId: string;
-  finishedAt: string;
-  value: number;
-  target: number | null;
-  endedBy: string;
-  /** The answer to "Did you finish?". Missing means yes. */
-  finished?: boolean;
-  /** What the value means. Stays as it was, even if the habit changes. */
-  mode?: string;
-  unit?: string | null;
-}
-export interface Session extends SessionInput {
-  mode: string;
+  trackMode: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  loggedAt: string;
+  duration: number | null;
+  count: number | null;
   unit: string | null;
-  finished: boolean;
-  day: string;
-  /** Id of the puck, null if it was entered in the browser. */
-  puck: string | null;
+  onTarget: boolean | null;
+  status: 'finished' | 'canceled';
 }
-/** How the log leaves the server: with the name of the puck instead of its id. */
-export interface LogEntry extends Omit<Session, 'puck'> {
-  device: string | null;
+/** As it is kept. */
+export interface Habiton extends RawHabiton {
+  day: string;
+  source: 'puck' | 'web';
+  /** Its id, null if it was not a puck. */
+  puck: string | null;
+  changedAt: string | null;
+}
+/** What a habit is about, in every row that leaves HabitPuck. */
+interface About {
+  habitId: string;
+  habit: string;
+  domain: string;
+  kind: string;
+  aim: 'track' | 'build' | 'break';
+}
+/** As it leaves HabitPuck: with what the habit is today, and the name of the puck. */
+export type HabitonRow = Habiton & About;
+export interface HabitRow extends About {
+  trackMode: string;
+  unit: string | null;
+  goal: number | null;
+  period: Period | null;
+  days: string | null;
+  every: number | null;
+  since: string;
+  until: string | null;
+}
+export interface ProgressRow extends About {
+  period: Period;
+  start: string;
+  done: number;
+  attempts: number;
+  goal: number | null;
+  onTarget: boolean | null;
+  duration: number | null;
+  count: number | null;
+  unit: string | null;
 }
 export interface ProgressItem {
   id: string;
   date: string;
   periodStart: string;
   completions: number;
-  setsToday: number;
   lastCompleted: string | null;
 }
 export interface Capabilities {
@@ -172,7 +204,7 @@ export interface SetupFile {
   pucks: Pick<Puck, 'id' | 'name' | 'board' | 'capabilities'>[];
   habits: Habit[];
   /** Empty if the log stays at home. */
-  sessions: (SessionInput & { puck: string | null })[];
+  habitons: Habiton[];
 }
 export interface Announcement {
   announceId: string;
@@ -182,5 +214,5 @@ export interface Announcement {
 export interface SyncRequest {
   device: DeviceStatus;
   configRevision: number;
-  sessions: SessionInput[];
+  habitons: RawHabiton[];
 }

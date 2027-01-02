@@ -1,5 +1,6 @@
 // Checks everything that comes in. What passes here has the shape of the contract.
 import { totalSeconds } from '../shared/interval.ts';
+import { KINDS } from '../shared/kinds.ts';
 import { canFallShort } from '../shared/progress.ts';
 import type {
   Announcement,
@@ -10,15 +11,17 @@ import type {
   Habit,
   HabitFile,
   HabitInput,
+  Habiton,
   IntervalPlan,
+  RawHabiton,
   Reminder,
-  SessionInput,
   SetupFile,
   Signal,
   Step,
   SyncRequest,
   Trigger,
 } from '../shared/types.ts';
+import { habitonsFrom, type Session } from './sessions.ts';
 
 /** Carries a code. The web app turns it into words, see web.error.* in locales/. */
 export class Invalid extends Error {}
@@ -42,16 +45,6 @@ const isTime = (v: unknown): v is string => matches(v, TIME);
 const isDay = (v: unknown): v is number => int(v, 1, 7);
 const isSignal = (v: unknown): v is Signal => v === 'sound' || v === 'vibration';
 
-// biome-ignore format: one line per domain
-export const KINDS = [
-  'move', 'strength', 'mobility', 'stretch', 'health', 'nourish', 'rest', 'otherBody',
-  'learn', 'focus', 'otherMind',
-  'mindful', 'reflect', 'gratitude', 'otherEmotion',
-  'contact', 'together', 'kindness', 'otherSocial',
-  'home', 'organise', 'otherPractical',
-  'music', 'write', 'make', 'otherCreative',
-  'other',
-];
 export const MODES = ['check', 'countdown', 'stopwatch', 'count', 'interval', 'motion'];
 const PERIODS = ['day', 'week', 'month'];
 
@@ -147,7 +140,9 @@ export function habitInput(v: unknown): HabitInput {
   need(int(b.sets, 1, 20), 'sets');
   const pucks = b.pucks ?? null;
   if (pucks !== null && !(listOf(pucks, 50, isSlug) && pucks.length)) throw new Invalid('pucks');
-  const way = { ...how(b), goal: aim, sets: b.sets as number };
+  const track = how(b);
+  // Rounds need something to reach.
+  const way = { ...track, goal: aim, sets: track.target === null ? 1 : (b.sets as number) };
   return {
     name: name(b.name),
     kind: b.kind as string,
@@ -196,7 +191,7 @@ export function setupFile(v: unknown): SetupFile {
     if (!Array.isArray(x)) throw new Invalid('setup');
     return x;
   };
-  need(b.format === 'habitpuck/setup' && b.version === 1, 'setup');
+  need(b.format === 'habitpuck/setup' && (b.version === 1 || b.version === 2), 'setup');
   const id = (x: unknown): string => {
     if (!isSlug(x)) throw new Invalid('setup');
     return x;
@@ -211,29 +206,81 @@ export function setupFile(v: unknown): SetupFile {
     // Somebody may have taken it off every puck.
     const places = Array.isArray(h.pucks) ? h.pucks.filter((p) => pucks.some((y) => y.id === p)) : null;
     const input = habitInput({ ...fromAnyVersion(h), pucks: null });
-    return { ...input, id: id(h.id), pucks: places, ...(h.archived === true ? { archived: true } : {}) };
+    const since = { created: isDate(h.created) ? h.created : '' };
+    const until = h.archived === true ? { archived: true, ...(isDate(h.archivedOn) ? { archivedOn: h.archivedOn } : {}) } : {};
+    return { ...input, id: id(h.id), pucks: places, ...since, ...until };
   });
-  const sessions = list(b.sessions ?? []).map((x) => {
-    const { puck } = raw(x);
-    if (!isSession(x) || x.mode === undefined || (puck !== null && !matches(puck, PUCK))) throw new Invalid('setup');
-    return { ...x, puck };
-  });
-  return { settings: settingsInput(b.settings), pucks, habits, sessions };
+  /** Each of them is as it should be, or the file is no good. */
+  const every = <T>(x: unknown, fits: (y: unknown) => y is T) => {
+    const all = list(x ?? []);
+    if (!all.every(fits)) throw new Invalid('setup');
+    return all;
+  };
+  // Until version 2 there were sessions.
+  const habitons = b.version === 1 ? habitonsFrom(every(b.sessions, isSession), habits) : every(b.habitons, isHabiton);
+  return { settings: settingsInput(b.settings), pucks, habits, habitons };
 }
 
-export function isSession(v: unknown): v is SessionInput {
+const isStamp = (v: unknown): v is string => matches(v, STAMP) && !Number.isNaN(Date.parse(v));
+const isDate = (v: unknown): v is string => matches(v, /^\d{4}-\d\d-\d\d$/) && !Number.isNaN(Date.parse(v));
+const isFrom = (puck: unknown): puck is string | null => puck === null || matches(puck, PUCK);
+/** A number, or null for nothing. */
+const isAmount = (v: unknown, whole: boolean) => v === null || (Number.isFinite(v) && (v as number) > 0 && (!whole || Number.isInteger(v)));
+const isOptional = (v: unknown, fits: (x: unknown) => boolean) => v === null || fits(v);
+
+/** What fits together: the table in the database refuses the same, see migrations.ts. */
+function isConsistent(h: Raw): boolean {
+  const empty = (...fields: string[]) => fields.every((f) => h[f] === null);
+  const tap = h.trackMode === 'check' || h.trackMode === 'motion';
+  if (tap && !empty('startedAt', 'duration', 'count', 'onTarget')) return false;
+  if (!tap && h.trackMode !== 'count' && !empty('count')) return false;
+  if (h.status === 'canceled' && !empty('duration', 'count', 'onTarget')) return false;
+  return (h.count === null) === (h.unit === null);
+}
+function isRaw(v: unknown): v is RawHabiton {
+  const h = raw(v);
+  return (
+    matches(h.id, UUID) &&
+    isSlug(h.habitId) &&
+    MODES.includes(h.trackMode as string) &&
+    isOptional(h.startedAt, isStamp) &&
+    isOptional(h.endedAt, isStamp) &&
+    isStamp(h.loggedAt) &&
+    isAmount(h.duration, true) &&
+    isAmount(h.count, false) &&
+    isOptional(h.unit, (x) => text(x, 20)) &&
+    isOptional(h.onTarget, (x) => typeof x === 'boolean') &&
+    (h.status === 'finished' || h.status === 'canceled') &&
+    isConsistent(h)
+  );
+}
+/** A puck always knows when it was. */
+export const isHandedIn = (v: unknown): v is RawHabiton => isRaw(v) && v.endedAt !== null;
+function isHabiton(v: unknown): v is Habiton {
+  const h = raw(v);
+  const { source, puck } = h;
+  return (
+    isRaw(v) &&
+    isDate(h.day) &&
+    isOptional(h.endedAt, (x) => String(x).startsWith(String(h.day))) &&
+    isOptional(h.changedAt, isStamp) &&
+    (source === 'puck' || (source === 'web' && puck === null)) &&
+    isFrom(puck)
+  );
+}
+/** From files up to 0.1.1. */
+function isSession(v: unknown): v is Session {
   const s = raw(v);
   return (
     matches(s.id, UUID) &&
     isSlug(s.habitId) &&
-    matches(s.finishedAt, STAMP) &&
-    !Number.isNaN(Date.parse(s.finishedAt)) &&
+    isStamp(s.finishedAt) &&
     int(s.value, 1, 2 ** 31) &&
-    (s.target === null || int(s.target, 1, 2 ** 31)) &&
-    (s.finished === undefined || typeof s.finished === 'boolean') &&
-    (s.mode === undefined || MODES.includes(s.mode as string)) &&
-    (s.unit === undefined || s.unit === null || text(s.unit, 20)) &&
-    ['target', 'user', 'motion'].includes(s.endedBy as string)
+    isOptional(s.target, (x) => int(x, 1, 2 ** 31)) &&
+    typeof s.finished === 'boolean' &&
+    MODES.includes(s.mode as string) &&
+    isOptional(s.unit, (x) => text(x, 20)) &&
+    isFrom(s.puck)
   );
 }
 
@@ -256,13 +303,13 @@ export const isAnnouncement = (v: unknown): v is Announcement => {
   const b = raw(v);
   return matches(b.announceId, UUID) && matches(b.code, /^\d{4}$/) && isDevice(b.device);
 };
-/** Single sets may still be invalid. They are refused one by one, so that one bad set does not block the rest. */
+/** Single habitons may still be invalid. They are refused one by one, so that one bad one does not block the rest. */
 export const isSyncRequest = (v: unknown): v is SyncRequest => {
   const b = raw(v);
   return (
     isStatus(b.device) &&
     int(b.configRevision, 0, 2 ** 31) &&
-    listOf(b.sessions, 100, (s): s is { id: string } => typeof raw(s).id === 'string')
+    listOf(b.habitons, 100, (h): h is { id: string } => typeof raw(h).id === 'string')
   );
 };
 

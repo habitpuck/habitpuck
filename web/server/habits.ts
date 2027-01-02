@@ -1,4 +1,4 @@
-// Habits, as they are today. There is no history of what they used to be.
+// Habits, as they are today. There is no history of what they used to be, only since when there has been one.
 import type { Habit, HabitInput, SetupFile } from '../shared/types.ts';
 import type { Database } from './database.ts';
 import type { Settings } from './settings.ts';
@@ -20,6 +20,8 @@ export const slug = (name: string) =>
     .slice(0, 36)
     .replace(/^-+|-+$/g, '') || 'habit';
 
+const inputOf = ({ id: _, created: __, archived: ___, archivedOn: ____, ...input }: Habit): HabitInput => input;
+
 export class Habits {
   private db: Database;
   private settings: Settings;
@@ -30,9 +32,14 @@ export class Habits {
 
   all(user: string, withArchived = false): Habit[] {
     return this.db
-      .rows('SELECT id, data, archived FROM habits WHERE user_id = ? ORDER BY position, id', user)
+      .rows('SELECT id, data, created_on, archived, archived_on FROM habits WHERE user_id = ? ORDER BY position, id', user)
       .filter((r) => withArchived || !r.archived)
-      .map((r) => ({ id: r.id, ...JSON.parse(r.data as string), ...(r.archived ? { archived: true } : {}) }));
+      .map((r) => ({
+        id: r.id,
+        ...JSON.parse(r.data as string),
+        created: r.created_on,
+        ...(r.archived ? { archived: true, archivedOn: r.archived_on } : {}),
+      }));
   }
 
   private newId(user: string, name: string) {
@@ -49,11 +56,12 @@ export class Habits {
     }
     const key = this.newId(user, input.name);
     this.db.run(
-      'INSERT INTO habits (user_id, id, position, data) VALUES (?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM habits WHERE user_id = ?), ?)',
+      'INSERT INTO habits (user_id, id, position, data, created_on) VALUES (?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM habits WHERE user_id = ?), ?, ?)',
       user,
       key,
       user,
       data,
+      this.settings.today(user),
     );
     return key;
   }
@@ -66,7 +74,8 @@ export class Habits {
   }
   archive(user: string, id: string, archived: boolean) {
     this.db.tx(() => {
-      this.db.run('UPDATE habits SET archived = ? WHERE user_id = ? AND id = ?', +archived, user, id);
+      const day = archived ? this.settings.today(user) : null;
+      this.db.run('UPDATE habits SET archived = ?, archived_on = ? WHERE user_id = ? AND id = ?', +archived, day, user, id);
       this.changed(user);
     });
   }
@@ -93,18 +102,24 @@ export class Habits {
   /** From a whole setup. What is in there wins, habits that are not go to the archive. */
   restore(user: string, { habits }: Pick<SetupFile, 'habits'>) {
     this.db.tx(() => {
-      this.db.run('UPDATE habits SET archived = 1, position = position + 10000 WHERE user_id = ?', user);
-      habits.forEach(({ id, archived, ...input }, i) => {
-        const row = [user, id, i + 1, +!!archived, JSON.stringify(input)];
-        this.db.run('INSERT OR REPLACE INTO habits (user_id, id, position, archived, data) VALUES (?, ?, ?, ?, ?)', ...row);
+      const today = this.settings.today(user);
+      const aside = 'UPDATE habits SET archived = 1, archived_on = COALESCE(archived_on, ?), position = position + 10000 WHERE user_id = ?';
+      this.db.run(aside, today, user);
+      habits.forEach((h, i) => {
+        const until = h.archived ? (h.archivedOn ?? today) : null;
+        const row = [user, h.id, i + 1, +!!h.archived, until, h.created || today, JSON.stringify(inputOf(h))];
+        this.db.run(
+          'INSERT OR REPLACE INTO habits (user_id, id, position, archived, archived_on, created_on, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          ...row,
+        );
       });
       this.changed(user);
     });
   }
   /** That puck is gone. A habit that was only there is on none now, until someone gives it to another. */
   leave(user: string, puck: string) {
-    for (const { id, archived: _, ...input } of this.all(user, true)) {
-      if (input.pucks?.includes(puck)) this.write(user, { ...input, pucks: input.pucks.filter((p) => p !== puck) }, id);
+    for (const h of this.all(user, true)) {
+      if (h.pucks?.includes(puck)) this.write(user, { ...inputOf(h), pucks: h.pucks.filter((p) => p !== puck) }, h.id);
     }
     this.settings.touch(user);
   }

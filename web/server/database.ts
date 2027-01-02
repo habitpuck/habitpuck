@@ -18,8 +18,12 @@ export class Database {
   }
   migrate() {
     const { user_version: version } = this.sql.prepare('PRAGMA user_version').get() as { user_version: number };
-    MIGRATIONS.slice(version).forEach((sql, i) => {
-      this.tx(() => this.sql.exec(`${sql}; PRAGMA user_version = ${version + i + 1};`));
+    MIGRATIONS.slice(version).forEach((step, i) => {
+      this.tx(() => {
+        if (typeof step === 'string') this.sql.exec(step);
+        else step(this.sql);
+        this.sql.exec(`PRAGMA user_version = ${version + i + 1}`);
+      });
     });
   }
 

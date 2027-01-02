@@ -68,7 +68,7 @@ Development mode has a database of its own, so nothing here touches real data.
 | 13 | **New habit** "Write": *Creative*, *Writing*. *Track*: **Count**, unit `words`. *Target*: **Do it regularly**, **A fixed number** of 1000. *Remind*: one or two minutes from now, "1000 words yet?". Save, put the puck away and wait | The tabs show their questions until you answer them, and can be used in any order. At that time the handle of the puck turns yellow and shows a bell |
 | 14 | Open the puck. Tap play on the reminder and enter a number below 1000, then do it again with 1000 | The reminder is still there, in your words. Plus and minus move in steps of 50. The first number is logged as an attempt, the second counts |
 | 15 | **New habit** "Read": *Mind*, *Learning*. *Track*: **Time**. *Target*: **Do it regularly**, **A fixed time** of 1 minute. On the puck, tap it, then **Go!**, then press **Fast-forward** | "Ready? Go!", strokes that go out one by one, a sound at the end and the question "Did you finish?" |
-| 16 | Do "Read" once more and do not answer. Once it has counted by itself, open its settings, choose **As long as you like**, start it and stop it after a few seconds | Now it is a stopwatch, and whatever it records counts |
+| 16 | Do "Read" once more and do not answer. Once it has counted by itself, open its settings, choose **As long as you like**, start it and stop it after a few seconds. Then start it again and swipe down | Now it is a stopwatch, and whatever it records counts. The last one is in the log as called off |
 | 17 | **New habit** "Breathe": *Emotion*, *Mindfulness*. *Track*: **Intervals**, template *Box breathing* | On the puck a disc grows and shrinks, and it counts 1 to 4 in every step |
 | 18 | **New habit** "Sweets": *Body*, *Food and drink*. *Target*: **Not too often**, at most 2 times a week. Tap it on the puck | It is dark in the circle and not part of what is left for today. The puck asks "Happened?", then says "Noted" |
 | 19 | Edit "Floss": under *Target*, *Always after* "Read". Do "Read" on the puck, then go on | The puck offers "Floss" next |
@@ -77,13 +77,13 @@ Development mode has a database of its own, so nothing here touches real data.
 
 | | Do this | This should happen |
 |---|---|---|
-| 20 | Press **Cut the Wi-Fi**, tick something off, press **Restore the Wi-Fi** | The puck works offline and shows a small symbol. The entry reaches the log once Wi-Fi is back |
+| 20 | Press **Cut the Wi-Fi**, tick something off, press **Restore the Wi-Fi** | The puck works offline and shows a small symbol. It reaches the log once Wi-Fi is back |
 | 21 | Click **Add another puck**, start another virtual one, call it "Bathroom". Create a habit there | Each has a handle of its own. Only "Bathroom" shows the new habit. Below the tabs you can put it on every puck |
 | 22 | Open **About this puck** on "Bathroom", remove it | Its habit is listed under *Not on any puck*, log included |
-| 23 | In the settings, tick **With the log** and click **Export everything**. Then create a habit, delete an entry in the log, and **Import a setup** with that file | The entry is back, once. The new habit is in the archive |
+| 23 | In the settings, tick **With the log** and click **Export everything**. Then create a habit, delete something in the log, and **Import a setup** with that file | It is back, once. The new habit is in the archive |
 | 24 | Open the menu next to a habit, choose **Export**. Then choose **Import from file** in the menu at the top of the list | The habit is there a second time, because this file is for sharing |
 | 25 | Switch to *Deutsch* in the settings, then back | Web app and pucks change together. Names of habits stay as they are |
-| 26 | Download the CSV in the log | One line per entry, readable in a spreadsheet |
+| 26 | In the log, open **Download** and take **Habitons**, then **Progress** | One line for each time you did something, and one for each habit and day. Both can be read in a spreadsheet |
 | 27 | Restart: `docker compose restart`, or stop and start `npm run dev`. Reload the page | Empty again, it starts with "Set up your first puck". The settings are still there |
 
 At any time: the back button of the browser takes you one page back, and a large name becomes a field when you click it.

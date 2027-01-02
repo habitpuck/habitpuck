@@ -19,8 +19,9 @@ export type Domain = keyof typeof domains;
 export type Kind = keyof typeof kinds;
 export type Mode = (typeof modes)[number];
 export type Progress = shared.ProgressItem;
-export interface Session extends shared.LogEntry {
-  mode: Mode;
+export interface Habiton extends shared.HabitonRow {
+  kind: Kind;
+  trackMode: Mode;
 }
 export interface HabitInput extends Omit<shared.HabitInput, 'kind' | 'mode'> {
   kind: Kind;
@@ -28,7 +29,9 @@ export interface HabitInput extends Omit<shared.HabitInput, 'kind' | 'mode'> {
 }
 export interface Habit extends HabitInput {
   id: string;
+  created: string;
   archived?: boolean;
+  archivedOn?: string;
 }
 /** A puck that says hello and waits. */
 export interface Hello {
@@ -43,7 +46,7 @@ export interface State {
   today: string;
   habits: Habit[];
   progress: Progress[];
-  /** How much of a habit each one is, and the day of its first entry. */
+  /** How much of a habit each one is, and the day of its first habiton. */
   levels: Record<string, Level & { first: string | null }>;
   pucks: shared.Puck[];
   server: shared.ServerInfo;

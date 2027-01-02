@@ -4,7 +4,7 @@ Every question comes with an assumption. We work with it until the maintainer sa
 
 | No. | Question | Assumption | Needed by |
 |---|---|---|---|
-| 2 | P-07 allows lowering the target for today. Does the set count then? | Yes, it was a deliberate choice | M6 |
+| 2 | P-07 allows lowering the target for today. Is it on target then? | Yes, it was a deliberate choice | M6 |
 | 3 | Where is the puck during a dead hang: pocket, around the neck, or on the bar? | Pocket | M6 |
 | 6 | Should HabitPuck work for people without a server (B-09)? | Later, but USB setup must not rule it out | M5 |
 | 8 | Do the [kinds](taxonomy.md) fit, or is one missing? | They fit, check after the first weeks of use | M4 |

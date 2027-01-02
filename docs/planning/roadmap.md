@@ -17,7 +17,7 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 - [x] Root: `Dockerfile`, `compose.yaml`, `.env.example`, plus `scripts/update.sh` (B-01, B-02, B-07)
 - [ ] Image built on the Docker host and checked behind the reverse proxy (B-04)
 - [x] Settings from environment variable, `habitpuck.ini` and default, with a mode each for real use, demo and development (D-11, D-12, [E-63](decisions.md#e-63-one-settings-file-three-modes))
-- [x] `/api/device/v1/sync` as in the contract, with tests for duplicate and unknown sets (S-03)
+- [x] `/api/device/v1/sync` as in the contract, with tests for duplicate and unknown habitons (S-03)
 - [x] State of habits, with tests for day, week, month and daylight saving
 - [x] `firmware/core/`: habits, all modes, queue, tests on the computer (S-01, S-02)
 - [x] Check that the examples match the schema
@@ -65,6 +65,7 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 **The views:**
 
 - [x] Log that will still be readable in ten years: unit, target and answer in every row (R-08, R-09)
+- [x] The data contract in the code (A-10, R-09): habitons in database, device API and firmware, all rounds as one, start and end, canceled, since when there is a habit, and the three tables as CSV and JSON
 - [x] Calendar and level read the past with the habit of today (R-14)
 - [x] Page of a habit with a calendar of the last 30, 60 or 90 days ([E-67](decisions.md#e-67-a-click-looks-back-a-button-changes), G-06, G-07)
 - [x] A calendar year of a habit, month by month with the level of each (R-18)
@@ -73,9 +74,8 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 
 Next, in this order:
 
-- [ ] The data contract in the code (A-10, R-09): habitons instead of sessions in database, device API and firmware, all rounds as one, start and end, canceled, and since when there is a habit. Then the three tables as CSV and JSON
 - [ ] The three tables as an Excel file (A-11)
-- [ ] Table: sort, filter, correct, add (R-01, K-05). A day in a calendar opens its entries (R-15)
+- [ ] Table: sort, filter, correct, add (R-01, K-05). A day in a calendar opens its habitons (R-15)
 - [ ] Habits to avoid: days without, longest time without, months within the limit (R-11). Breaking a habit is a goal like building one, and has the least to look at so far
 - [ ] Calendar of all habits: month and year (R-02)
 - [ ] Days off (R-10)
@@ -85,7 +85,7 @@ Next, in this order:
 
 ## M4 Puck
 
-**Result:** A week of daily life with the first real puck without losing a set. The other boards run every screen. Order and reasons: [E-71](decisions.md#e-71-four-boards-and-the-stopwatch-is-back).
+**Result:** A week of daily life with the first real puck without losing anything. The other boards run every screen. Order and reasons: [E-71](decisions.md#e-71-four-boards-and-the-stopwatch-is-back).
 
 **AMOLED 1.75, as soon as it arrives.** Everything here but the board itself counts for the StopWatch as well.
 
@@ -181,7 +181,7 @@ One assistant from the cable to the first habit, see [E-59](decisions.md#e-59-us
 - [ ] A page of its own with nothing but the puck, in the size of the screen (D-07)
 - [ ] Installable, starts and counts without a network
 - [ ] A board id of its own, with what the phone can really do
-- [ ] The display stays on during a set
+- [ ] The display stays on while the clock runs
 - [ ] Tried on an iPhone and on an Android phone
 
 ## Later

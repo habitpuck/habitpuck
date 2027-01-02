@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sessionsAsCsv } from '../server/csv.ts';
+import { asCsv } from '../server/csv.ts';
+import { habitonRows } from '../server/data.ts';
 import { MIGRATIONS } from '../server/migrations.ts';
+import { habitonsFrom, type Session } from '../server/sessions.ts';
 import { exportSetup, importSetup } from '../server/setup.ts';
 import { setupFile } from '../server/validate.ts';
 import { counts } from '../shared/progress.ts';
-import type { Habit } from '../shared/types.ts';
-import { clock, done, example, freshStore, habit, matches, progress, USER } from './helpers.ts';
+import { clock, done, example, freshStore, habit, habiton, matches, newId, progress, USER } from './helpers.ts';
 
 const { device } = example('announce-request');
 const twoPucks = () => {
@@ -14,7 +15,7 @@ const twoPucks = () => {
   return { s, desk: s.pucks.add(USER, 'Desk', device).id, kitchen: s.pucks.add(USER, 'Kitchen', device).id };
 };
 const configOf = (s: ReturnType<typeof freshStore>, puck: string) => {
-  const answer = s.pucks.sync({ id: puck, user: USER }, { device, configRevision: 0, sessions: [] }, () => true);
+  const answer = s.pucks.sync({ id: puck, user: USER }, { device, configRevision: 0, habitons: [] }, () => true);
   matches('SyncResponse', answer);
   return answer;
 };
@@ -109,7 +110,7 @@ test('a setup moves to another instance: what is in the file wins, nothing is lo
       ['own', true, null],
     ],
   );
-  assert.equal(other.log.list(USER).length, 2, 'both logs, and no entry twice');
+  assert.equal(other.log.list(USER).length, 2, 'both logs, and nothing twice');
   assert.deepEqual(other.log.progress(USER), s.log.progress(USER));
   assert.deepEqual(other.log.levels(USER), s.log.levels(USER));
 });
@@ -139,83 +140,131 @@ test('names cannot smuggle formulas into a spreadsheet', () => {
   const s = freshStore();
   const id = s.habits.save(USER, habit({ name: '=1+1, "quoted"' }));
   done(s, id, '2027-01-20');
-  const log = s.log.list(USER).map((x) => ({ ...x, device: null }));
-  const [head, line] = sessionsAsCsv(log, s.habits.all(USER)).split('\n');
-  assert.equal(head, 'day,finished_at,habit_id,habit,value,unit,target,counts,ended_by,puck');
-  assert.equal(line, '2027-01-20,2027-01-20T08:00:00+01:00,1-1-quoted,"\'=1+1, ""quoted""",60,s,60,1,user,');
+  assert.equal(
+    asCsv(['day', 'habit', 'duration', 'onTarget', 'puck'], habitonRows(s, USER)),
+    `day,habit,duration,onTarget,puck\n2027-01-20,"'=1+1, ""quoted""",60,1,\n`,
+  );
 });
 
-test('old entries keep their meaning when the habit changes', () => {
+test('old habitons keep their meaning when the habit changes', () => {
   clock.set('2027-01-20');
   const s = freshStore();
   const read = habit({ name: 'Read', mode: 'count', target: 20, unit: 'pages' });
   const id = s.habits.save(USER, read);
+  const [old] = s.habits.all(USER);
   done(s, id, '2027-01-19', 20, 20);
   s.habits.save(USER, { ...read, target: 1000, unit: 'words' }, id);
   done(s, id, '2027-01-20', 1000, 1000);
-  assert.deepEqual(
-    s.log.list(USER).map((x) => [x.value, x.unit]),
-    [
-      [1000, 'words'],
-      [20, 'pages'],
-    ],
-  );
-  const late = {
-    habitId: id,
-    finishedAt: '2027-01-18T08:00:00+01:00',
-    value: 25,
-    target: 20,
-    endedBy: 'user',
-    mode: 'count',
-    unit: 'pages',
-  };
-  s.log.add(USER, null, { id: crypto.randomUUID(), ...late });
-  assert.equal(s.log.list(USER).at(-1)?.unit, 'pages', 'the puck was offline and knows better');
+  const log = () => s.log.list(USER).map((x) => [x.count, x.unit, x.onTarget]);
+  assert.deepEqual(log(), [
+    [20, 'pages', true],
+    [1000, 'words', true],
+  ]);
+  s.log.add(USER, null, habiton(old, '2027-01-18', 25, 20));
+  assert.deepEqual(log()[0], [25, 'pages', true], 'the puck was offline and knows better');
 });
 
-test('a set that was not finished is kept but does not count', () => {
+test('an attempt is kept but does not count, and what was called off is not even one', () => {
   clock.set('2027-01-20');
   const s = freshStore();
   const id = s.habits.save(USER, habit());
-  const set = { habitId: id, finishedAt: '2027-01-20T08:00:00+01:00', value: 60, target: 60, endedBy: 'target' };
-  s.log.add(USER, null, { id: crypto.randomUUID(), ...set, finished: false });
+  done(s, id, '2027-01-19', 43);
+  const [h] = s.habits.all(USER);
+  s.log.add(USER, null, { ...habiton(h, '2027-01-18'), duration: null, onTarget: null, status: 'canceled' });
   assert.equal(progress(s, id).completions, 0);
-  s.log.add(USER, null, { id: crypto.randomUUID(), ...set, finished: true });
+  assert.equal(s.log.levels(USER)[id].withAttempts, 3, 'one day of thirty, and only for the attempt');
+  done(s, id, '2027-01-20');
   assert.equal(progress(s, id).completions, 1);
-  assert.deepEqual(
-    s.log
-      .list(USER)
-      .map((x) => counts(x))
-      .sort(),
-    [false, true],
-  );
+  assert.deepEqual(s.log.list(USER).map(counts), [false, false, true]);
 });
 
-test('ticked off in the browser: a whole interval timer, or whatever the target is', () => {
+test('the table refuses what the contract does', () => {
   const s = freshStore();
-  for (const [x, value, target] of [
+  const id = s.habits.save(USER, habit());
+  const [h] = s.habits.all(USER);
+  const good = habiton(h, '2027-01-20');
+  const bad = [
+    { duration: 0 },
+    { duration: 1.5 },
+    { count: 1, unit: null },
+    { count: 1, unit: 'hang' },
+    { status: 'canceled' },
+    { trackMode: 'check' },
+    { endedAt: null, day: 'yesterday' },
+  ];
+  for (const x of bad)
+    assert.throws(() => s.log.add(USER, null, { ...good, id: newId(), ...x } as typeof good), /constraint|cannot store/, JSON.stringify(x));
+  assert.deepEqual(s.log.list(USER), []);
+  assert.equal(s.log.add(USER, null, { ...good, endedAt: null, startedAt: null, day: '2027-01-19' }), 'ok');
+  assert.equal(s.log.list(USER)[0].day, '2027-01-19', 'nobody remembers the time');
+  assert.equal(progress(s, id).lastCompleted, '2027-01-19');
+});
+
+// --- what was there before -------------------------------------------------------
+
+let hour = 8;
+const old = (x: Partial<Session> = {}): Session => ({
+  ...{ id: newId(), habitId: 'hang', finishedAt: `2027-01-01T${String(++hour).padStart(2, '0')}:00:00+01:00` },
+  ...{ value: 60, target: 60, finished: true, mode: 'countdown', unit: null, puck: 'p1' },
+  ...x,
+});
+const plan = (x: object = {}) => [{ id: 'hang', sets: 1, interval: null, ...x }];
+
+test('sessions of 0.1.1: rounds become one habiton, and there are as many whole ones as before', () => {
+  const seven = [43, 60, 60, 60, 60, 60, 60].map((value) => old({ value }));
+  const all = habitonsFrom(seven, plan({ sets: 3 }));
+  assert.deepEqual(
+    all.map((h) => [h.duration, h.onTarget]),
     [
-      habit({
-        mode: 'interval',
-        target: null,
-        interval: { unit: 'minutes', rounds: 2, steps: [{ type: 'work', name: null, length: 10 }] },
-      }),
-      1200,
-      1200,
+      [180, true],
+      [180, true],
+      [43, false],
     ],
-    [habit({ mode: 'stopwatch', target: null }), 1, null],
-    [habit(), 60, 60],
-  ] as const) {
-    const id = s.habits.save(USER, x);
-    s.log.tickOff(USER, s.habits.all(USER).find((h) => h.id === id) as Habit);
-    const [last] = s.log.list(USER).filter((y) => y.habitId === id);
-    assert.deepEqual([last.value, last.target, progress(s, id).completions], [value, target, 1]);
-  }
+  );
+  const [first] = all;
+  assert.deepEqual([first.startedAt, first.endedAt, first.day], ['2027-01-01T09:59:00+01:00', '2027-01-01T12:00:00+01:00', '2027-01-01']);
+  assert.deepEqual([first.source, first.puck, first.status], ['puck', 'p1', 'finished']);
+});
+
+test('sessions of 0.1.1: each kind of them', () => {
+  const one = (x: Partial<Session>, p = {}) => habitonsFrom([old(x)], plan(p))[0];
+  const tap = one({ mode: 'check', value: 1, target: null, puck: null });
+  assert.deepEqual([tap.startedAt, tap.duration, tap.count, tap.onTarget, tap.source], [null, null, null, null, 'web']);
+  const no = one({ finished: false });
+  assert.deepEqual([no.duration, no.onTarget], [60, false]);
+  const words = one({ mode: 'count', value: 1000, target: 1000, unit: 'words' });
+  assert.deepEqual([words.count, words.unit, words.duration, words.startedAt, words.onTarget], [1000, 'words', null, null, true]);
+  assert.equal(one({ mode: 'count', value: 10, target: null }).unit, 'times');
+  const interval = {
+    unit: 'minutes',
+    rounds: 2,
+    steps: [
+      { type: 'work', name: null, length: 25 },
+      { type: 'rest', name: null, length: 5 },
+    ],
+  };
+  const timer = { mode: 'interval', value: 3300, target: 3300 };
+  assert.equal(one(timer, { interval }).duration, 3000, 'the break is no work');
+  assert.equal(one({ ...timer, value: 1000 }, { interval }).duration, 1000);
+  assert.equal(one({ finishedAt: '2027-01-01T00:00:30+01:00' }).startedAt, '2026-12-31T23:59:30+01:00');
+});
+
+test('a backup of 0.1.1 can still be read', () => {
+  clock.set('2027-01-20');
+  const { pucks: _, ...h } = habit({ sets: 2 });
+  const sessions = [old({ habitId: 'breathe', puck: null }), old({ habitId: 'breathe', puck: null })];
+  const file = { format: 'habitpuck/setup', version: 1, settings: { language: 'en', timezone: 'Europe/Berlin' }, pucks: [] };
+  const s = freshStore();
+  importSetup(s, USER, setupFile({ ...file, habits: [{ ...h, id: 'breathe', pucks: null }], sessions }));
+  const [only, ...more] = s.log.list(USER);
+  assert.deepEqual([only.duration, only.onTarget, more.length], [120, true, 0]);
+  assert.equal(s.habits.all(USER)[0].created, '2027-01-20');
+  assert.throws(() => setupFile({ ...file, habits: [], sessions: [{ ...sessions[0], value: 'x' }] }), /setup/);
 });
 
 test('a database from every earlier version is brought up to date', () => {
   const s = freshStore();
-  s.database.sql.exec('PRAGMA foreign_keys = OFF; DROP TABLE sessions; DROP TABLE habits; DROP TABLE devices; DROP TABLE users;');
+  s.database.sql.exec('PRAGMA foreign_keys = OFF; DROP TABLE habitons; DROP TABLE habits; DROP TABLE devices; DROP TABLE users;');
   s.database.sql.exec(`${MIGRATIONS[0]}; ${MIGRATIONS[1]}; PRAGMA user_version = 2;
     INSERT INTO users (id, timezone, sound) VALUES ('u1', 'Europe/Berlin', 0);
     INSERT INTO devices VALUES ('sim', 'u1', 'Simulator', 'x', 'sim', '0', 80, null);
@@ -246,11 +295,12 @@ test('a database from every earlier version is brought up to date', () => {
   assert.deepEqual([floss.mode, floss.stopOnMotion, violin.stopOnMotion], ['motion', false, true], 'counting by motion is a mode now');
   assert.deepEqual([violin.mode, violin.target, violin.endSignals], ['countdown', 600, ['sound', 'vibration']], 'a time set beforehand');
   const [played] = s.log.list(USER);
-  assert.deepEqual([played.value, played.mode, played.unit, played.finished], [640, 'countdown', null, true]);
+  assert.deepEqual([played.duration, played.trackMode, played.onTarget, played.source], [640, 'countdown', true, 'web']);
+  assert.equal(violin.created, '2026-12-30', 'as old as its first habiton');
   assert.deepEqual([floss.kind, floss.trigger, floss.reminder, floss.endSignals, floss.pucks], ['health', null, null, [], null]);
   assert.deepEqual(
     s.pucks.all(USER).map((p) => [p.name, p.capabilities.light, p.capabilities.buttons, p.linked]),
     [['Kept', false, true, true]],
   );
-  for (const { id: _, pucks: __, ...h } of s.habits.all(USER)) matches('HabitDefinition', h);
+  for (const { id: _, pucks: __, created: ___, ...h } of s.habits.all(USER)) matches('HabitDefinition', h);
 });

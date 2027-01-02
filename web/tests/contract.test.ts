@@ -1,8 +1,9 @@
 // Everyone who knows the shapes must know the same ones: contract, server, design and library.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { habitFile, habitInput, Invalid, KINDS, MODES } from '../server/validate.ts';
+import { habitFile, habitInput, Invalid, MODES } from '../server/validate.ts';
 import { totalSeconds } from '../shared/interval.ts';
+import { domainOf, KINDS } from '../shared/kinds.ts';
 import { planOf } from '../ui/src/habits/habit.ts';
 import { habitName, habitsAsFile, ideas } from '../ui/src/library/share.ts';
 import { contract, example, habit, matches, read, refuses } from './helpers.ts';
@@ -20,6 +21,7 @@ test('kinds and modes are the same in contract, server and design', () => {
   const { kind } = HabitDefinition.properties;
   assert.deepEqual(kind.enum, Object.keys(tokens.kind));
   assert.deepEqual(KINDS, Object.keys(tokens.kind));
+  for (const kind of KINDS) assert.equal(domainOf(kind), tokens.kind[kind].domain);
   assert.deepEqual(Mode.enum, tokens.mode);
   assert.deepEqual(MODES, tokens.mode);
 });
@@ -141,6 +143,7 @@ test('an exported file fits the contract and comes back the same', () => {
     id: 'breathe',
     kind: 'mindful' as const,
     mode: 'countdown' as const,
+    created: '2027-01-01',
   };
   const file = habitsAsFile([mine]);
   matches('HabitFile', file);

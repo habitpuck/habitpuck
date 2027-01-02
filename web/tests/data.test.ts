@@ -1,8 +1,12 @@
 // The data that leaves HabitPuck, tried on very different habits. The examples are the promise, see contract/data.md.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { asCsv } from '../server/csv.ts';
+import { HABIT_FIELDS, HABITON_FIELDS, habitonRows, habitRows, PROGRESS_FIELDS, progressRows } from '../server/data.ts';
+import { importSetup } from '../server/setup.ts';
 import { addDays, type Period, periodStart, weekday } from '../shared/calendar.ts';
-import { contract, dataContract, matches, read, refuses } from './helpers.ts';
+import type * as shared from '../shared/types.ts';
+import { clock, contract, dataContract, example, freshStore, habit, matches, read, refuses, USER } from './helpers.ts';
 
 type Cell = string | number | boolean | null;
 type Row = Record<string, Cell>;
@@ -208,4 +212,41 @@ test('progress answers what a single habiton cannot', () => {
   assert.deepEqual(of('deep-work', 'goal'), [1, 1, null, null], 'nothing is due at the weekend');
   assert.deepEqual(of('water-the-plants'), [false, false, false, false, true, true], 'every third day');
   assert.deepEqual(of('read', 'start'), ['2026-12-31', '2027-01-01'], 'it ends in the archive');
+});
+
+// And now the real thing: the same habits and habitons in a database, and out again.
+const NAMES = ['Kitchen', 'Desk', 'Bathroom', 'Fridge', 'Suitcase'];
+const idOf = (name: Cell) => (name ? String(name).toLowerCase() : null);
+function goalOf(h: Habit): shared.Goal | null {
+  if (h.goal === null || !h.period) return null;
+  const days = h.days && { days: h.days.split(' ').map((d) => WEEKDAYS.indexOf(d) + 1) };
+  return { times: h.goal, period: h.period, ...days, ...(h.every && { every: h.every }), ...(h.aim === 'break' && { atMost: true }) };
+}
+test('the server gives away exactly these tables', () => {
+  clock.set(TODAY, '11:00');
+  const s = freshStore();
+  const { capabilities } = example('announce-request').device;
+  importSetup(s, USER, {
+    settings: { language: 'en', timezone: 'Europe/Berlin' },
+    pucks: NAMES.map((name) => ({ id: name.toLowerCase(), name, board: 'sim', capabilities })),
+    habits: habits.map((h) => ({
+      ...habit({ name: String(h.habit), kind: String(h.kind), mode: String(h.trackMode), unit: h.unit as string | null, goal: goalOf(h) }),
+      ...{ id: h.habitId, created: h.since, ...(h.until && { archived: true, archivedOn: h.until }) },
+    })),
+    habitons: habitons.map(({ habit: _, domain: __, kind: ___, aim: ____, ...h }) => {
+      const puck = h.source === 'puck' ? (idOf(h.puck) ?? 'gone') : null;
+      return { ...h, puck } as unknown as shared.Habiton;
+    }),
+  });
+  const out = { habitons: habitonRows(s, USER), habits: habitRows(s, USER), progress: progressRows(s, USER) };
+  assert.deepEqual(out, { habitons, habits, progress });
+  const csv = (name: string) => read(`contract/examples/data/${name}.csv`);
+  assert.equal(asCsv(HABITON_FIELDS, out.habitons), csv('habitons'));
+  assert.equal(asCsv(HABIT_FIELDS, out.habits), csv('habits'));
+  assert.equal(asCsv(PROGRESS_FIELDS, out.progress), csv('progress'));
+  const weekend = progressRows(s, USER, { from: '2027-01-02' });
+  assert.deepEqual(
+    weekend,
+    progress.filter((p) => String(p.start) >= '2027-01-02'),
+  );
 });

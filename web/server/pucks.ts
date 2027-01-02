@@ -144,17 +144,18 @@ export class Pucks {
   private config(user: string, puck: string) {
     const { revision, language, timezone } = this.settings.of(user);
     const habits = this.habits.all(user).filter((h) => isOn(h, puck));
-    return { revision, language, posixTimezone: posixTimezone(timezone), habits: habits.map(({ pucks: _, attempts: __, ...h }) => h) };
+    const own = habits.map(({ pucks: _, attempts: __, created: ___, ...h }) => h);
+    return { revision, language, posixTimezone: posixTimezone(timezone), habits: own };
   }
-  sync(puck: { id: string; user: string }, req: SyncRequest, valid: (s: unknown) => boolean) {
+  sync(puck: { id: string; user: string }, req: SyncRequest, valid: (h: unknown) => boolean) {
     const { id, user } = puck;
     return this.db.tx(() => {
-      const acceptedSessionIds: string[] = [];
-      const rejectedSessions: { id: string; reason: string }[] = [];
-      for (const s of req.sessions) {
-        const result = valid(s) ? this.log.add(user, id, s) : 'invalid';
-        if (result === 'ok') acceptedSessionIds.push(s.id);
-        else rejectedSessions.push({ id: s.id, reason: result });
+      const acceptedHabitonIds: string[] = [];
+      const rejectedHabitons: { id: string; reason: string }[] = [];
+      for (const h of req.habitons) {
+        const result = valid(h) ? this.log.add(user, id, h) : 'invalid';
+        if (result === 'ok') acceptedHabitonIds.push(h.id);
+        else rejectedHabitons.push({ id: h.id, reason: result });
       }
       const config = this.config(user, id);
       const serverTime = this.settings.clock(user);
@@ -170,8 +171,8 @@ export class Pucks {
       const shown = new Set(config.habits.map((h) => h.id));
       return {
         serverTime,
-        acceptedSessionIds,
-        rejectedSessions,
+        acceptedHabitonIds,
+        rejectedHabitons,
         config: req.configRevision === config.revision ? null : config,
         progress: this.log.progress(user).filter((p) => shown.has(p.id)),
       };

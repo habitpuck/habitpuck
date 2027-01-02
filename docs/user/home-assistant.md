@@ -19,7 +19,7 @@ HabitPuck shows you today and the past. Home Assistant shows them next to your o
 | *Habit* total | 5230 s | charts |
 | *Habit* done | on or off | reminders |
 | *Habit* level | 87% | display |
-| Set finished | reading, 900 s | automation right after a set |
+| Habiton finished | reading, 900 s | automation right after it |
 | Battery, last sync | 82% | charging hint |
 
 ## Chart: reading per day
@@ -58,5 +58,5 @@ The device page in Home Assistant shows the exact names of your entities. They d
 
 ## Good to know
 
-- Sets done away from home appear in the chart on the day the puck sends them. In HabitPuck they are on the right day.
+- What you did away from home appears in the chart on the day the puck sends it. In HabitPuck it is on the right day.
 - If you rename a habit, its history stays. If you archive it, it disappears from Home Assistant.

@@ -12,6 +12,17 @@ int Interval::total() const {
   return round * (rounds - 1) + last;
 }
 
+int Interval::worked(int passed) const {
+  int work = 0;
+  for (int round = 0; round < rounds; round++)
+    for (auto& s : steps) {
+      const int length = std::min(seconds(s), passed);
+      if (s.type != StepType::Rest) work += length;
+      passed -= length;
+    }
+  return work;
+}
+
 Phase Interval::at(uint32_t ms) const {
   Phase p;
   uint32_t round = 0;

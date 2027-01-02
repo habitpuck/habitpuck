@@ -19,10 +19,10 @@ The puck itself does not speak MQTT. An existing broker is used. **HabitPuck onl
 |---|---|---|
 | `habitpuck/status` | `online` or `offline` (last will) | yes |
 | `habitpuck/<user>/habits/<id>` | `{"total":5230,"completions":2,"done":false,"level":87}` | yes |
-| `habitpuck/<user>/event` | `{"event_type":"completed","habit":"stand-on-one-leg","value":60,"finishedAt":"…"}` | no |
+| `habitpuck/<user>/event` | `{"event_type":"completed","habit":"stand-on-one-leg","duration":60,"endedAt":"…"}` | no |
 | `habitpuck/pucks/<puck>` | `{"battery":82,"lastSync":"2027-01-20T07:21:11+01:00"}` | yes |
 
-`total` adds up `value` of all sets that counted, in the unit of the habit: seconds, times, or whatever it names, e.g. words. A set that missed its target or was answered with no is in the log, but neither here nor in `event`. `done` means the goal is met for the current day, week or month. The web app resets it when the next period begins. Habits without a goal have no `done`, and `completions` is how often it was today. `level` is how much of a habit it is, [in percent](../docs/planning/looking-back.md#habit-level), the same number as in the web app.
+`total` adds up `duration` or `count` of everything finished, in seconds or in the unit of the habit, e.g. words. For a tap it is how often. Attempts are in `total`, as in the [data contract](data.md), but they are no `event`. What was canceled is in neither. `done` means the goal is met for the current day, week or month. The web app resets it when the next period begins. Habits without a goal have no `done`, and `completions` is how often it was today. `level` is how much of a habit it is, [in percent](../docs/planning/looking-back.md#habit-level), the same number as in the web app.
 
 **Habits to avoid** have no `done`, because they are never open and never done. They report how often it happened and when last: `{"total":9,"completions":1,"lastDay":"2026-12-19","level":33}`. For them a falling level is the good news. Their event is `noted` instead of `completed`.
 
@@ -35,10 +35,10 @@ There is one device per user ([example](examples/mqtt-discovery.json)) and one p
 | Habit total (`sensor`, `state_class: total`, with the unit of the habit) | simple trends, not guaranteed to be complete |
 | Habit done (`binary_sensor`) | automations, reminders |
 | Habit level (`sensor`, in percent) | display |
-| Set finished (`event`) | automation right after a set |
+| Habiton finished (`event`) | automation right after it |
 | Battery and last sync, per puck | charging hint, notice a silent puck |
 
-**Why a running total and not a daily value:** Home Assistant derives values per hour, day and month from it and keeps them for good. A total that never resets also survives deleting a set later. New habits report `0` first, because the first value is the starting point.
+**Why a running total and not a daily value:** Home Assistant derives values per hour, day and month from it and keeps them for good. A total that never resets also survives deleting a habiton later. New habits report `0` first, because the first value is the starting point.
 
 ## Behaviour
 
@@ -49,4 +49,4 @@ There is one device per user ([example](examples/mqtt-discovery.json)) and one p
 
 ## Known limit
 
-Home Assistant books a value at the time it arrives. Sets done away from home therefore show up on the day of the sync. Our own log and the habit level use the real time. For looking back, the log is always right.
+Home Assistant books a value at the time it arrives. Habitons from away therefore show up on the day of the sync. Our own log and the habit level use the real time. For looking back, the log is always right.

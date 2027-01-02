@@ -134,7 +134,7 @@ Habit readHabit(const json& j) {
   h.unit = get(j, "unit", std::string());
   h.interval = readInterval(at(j, "interval"));
   if (h.mode == Mode::Interval && h.interval.steps.empty()) h.mode = Mode::Check;
-  h.sets = std::max(1, get(j, "sets", 1));
+  h.sets = h.target ? std::max(1, get(j, "sets", 1)) : 1;
   h.end = readSignals(at(j, "endSignals"));
   h.stopOnMotion = get(j, "stopOnMotion", false);
   return h;
@@ -180,7 +180,6 @@ void to_json(json& j, const Progress& p) {
        {"date", p.date.iso()},
        {"periodStart", p.start.iso()},
        {"completions", p.completions},
-       {"setsToday", p.setsToday},
        {"lastCompleted", p.last ? json(civilFromDays(p.last).iso()) : json(nullptr)}};
 }
 void from_json(const json& j, Progress& p) {
@@ -188,26 +187,46 @@ void from_json(const json& j, Progress& p) {
   p.date = parseDate(get(j, "date", std::string()));
   p.start = parseDate(get(j, "periodStart", std::string()));
   p.completions = get(j, "completions", 0);
-  p.setsToday = get(j, "setsToday", 0);
   const std::string last = get(j, "lastCompleted", std::string());
   p.last = last.empty() ? 0 : dayNumber(parseDate(last));
 }
 
-// The form in which the puck stores a set. The server gets it with a local time, see sync.cpp.
-void to_json(json& j, const Session& s) {
-  j = {{"id", s.id},         {"habitId", s.habitId},   {"endedBy", s.endedBy},       {"at", s.finishedAt}, {"value", s.value},
-       {"target", s.target}, {"finished", s.finished}, {"mode", MODES[int(s.mode)]}, {"unit", s.unit}};
+// The form in which the puck keeps a habiton. The server gets it as the contract says, see sync.cpp.
+void to_json(json& j, const Habiton& h) {
+  j = {{"id", h.id},           {"habitId", h.habitId},   {"mode", MODES[int(h.mode)]}, {"unit", h.unit},     {"startedAt", h.startedAt},
+       {"endedAt", h.endedAt}, {"loggedAt", h.loggedAt}, {"amount", h.amount},         {"rounds", h.rounds}, {"planned", h.planned},
+       {"asked", h.asked},     {"missed", h.missed},     {"canceled", h.canceled}};
 }
-void from_json(const json& j, Session& s) {
-  s.mode = Mode(indexOf(MODES, get(j, "mode", std::string()), 0));
-  s.unit = get(j, "unit", std::string());
-  s.id = get(j, "id", std::string());
-  s.habitId = get(j, "habitId", std::string());
-  s.endedBy = get(j, "endedBy", std::string("user"));
-  s.finishedAt = get(j, "at", int64_t(0));
-  s.value = get(j, "value", 0);
-  s.target = get(j, "target", 0);
-  s.finished = get(j, "finished", true);
+void from_json(const json& j, Habiton& h) {
+  h.id = get(j, "id", std::string());
+  h.habitId = get(j, "habitId", std::string());
+  h.mode = Mode(indexOf(MODES, get(j, "mode", std::string()), 0));
+  h.unit = get(j, "unit", std::string());
+  h.startedAt = get(j, "startedAt", int64_t(0));
+  h.endedAt = get(j, "endedAt", int64_t(0));
+  h.loggedAt = get(j, "loggedAt", int64_t(0));
+  h.amount = get(j, "amount", 0);
+  h.rounds = get(j, "rounds", 1);
+  h.planned = get(j, "planned", 1);
+  h.asked = get(j, "asked", false);
+  h.missed = get(j, "missed", false);
+  h.canceled = get(j, "canceled", false);
+}
+Habiton fromSession(const json& j) {
+  Habiton h;
+  const int value = get(j, "value", 0), target = get(j, "target", 0);
+  h.id = get(j, "id", std::string());
+  h.habitId = get(j, "habitId", std::string());
+  h.mode = Mode(indexOf(MODES, get(j, "mode", std::string()), 0));
+  h.unit = get(j, "unit", std::string());
+  h.endedAt = h.loggedAt = get(j, "at", int64_t(0));
+  h.rounds = 1;
+  if (h.mode == Mode::Check || h.mode == Mode::Motion) return h;
+  h.amount = value;
+  if (h.mode != Mode::Count) h.startedAt = h.endedAt - value;
+  h.asked = target > 0;
+  h.missed = !get(j, "finished", true) || value < target;
+  return h;
 }
 
 const char* modeName(Mode m) { return MODES[int(m)]; }

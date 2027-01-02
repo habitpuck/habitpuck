@@ -3,7 +3,7 @@ import type { Level } from '../../../shared/progress.ts';
 import { type Key, locales, type Text } from '../../generated/locales.ts';
 import { domainOf, isOnce, rhythmOf, type Standing, wayOf } from '../habits/habit.ts';
 import { boards, VIRTUAL } from '../pucks/boards.ts';
-import type { Goal, Habit, HabitInput, IntervalPlan, Trigger } from './api.ts';
+import type { Goal, Habit, HabitInput, Habiton, IntervalPlan, Trigger } from './api.ts';
 
 let lang = 'en';
 export const language = () => lang;
@@ -55,7 +55,12 @@ export function ago(stamp: string): string {
 export const allOf = (names: string[]) => new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
 const joined = (parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(', ');
 
-/** What was done, or is to be done, in one go: "1000 words", "15 min". */
+/** What was done. Empty for a tap, and if nobody knows. */
+export function resultText(h: Pick<Habiton, 'duration' | 'count' | 'unit'>): string {
+  if (h.count !== null) return amount({ mode: 'count', unit: h.unit === 'times' ? null : h.unit }, h.count);
+  return h.duration === null ? '' : duration(h.duration);
+}
+/** What is to be done in one go: "1000 words", "15 min". */
 export function amount(h: Pick<HabitInput, 'mode' | 'unit'>, v: number | null): string {
   if (v === null || isOnce(h.mode)) return '';
   if (h.mode === 'count') return h.unit ? `${v.toLocaleString(lang, { useGrouping: 'min2' })} ${h.unit}` : t('amount.times', { n: v });

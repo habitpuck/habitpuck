@@ -21,6 +21,24 @@ template <class V>
 std::vector<V> listOf(const json& j, const char* key) {
   return j.contains(key) && j[key].is_array() ? j[key].get<std::vector<V>>() : std::vector<V>();
 }
+
+// As in contract/openapi.yaml: what does not apply is null, never missing.
+json onWire(const Habiton& h, const std::string& tz) {
+  auto time = [&](int64_t utc) { return utc ? json(isoDateTime(utc, tz)) : json(nullptr); };
+  const json amount = h.canceled || !h.amount ? json(nullptr) : json(h.amount);
+  const bool counted = h.mode == Mode::Count;
+  return {{"id", h.id},
+          {"habitId", h.habitId},
+          {"trackMode", modeName(h.mode)},
+          {"startedAt", time(h.startedAt)},
+          {"endedAt", time(h.endedAt)},
+          {"loggedAt", time(h.loggedAt)},
+          {"duration", counted ? json(nullptr) : amount},
+          {"count", counted ? amount : json(nullptr)},
+          {"unit", counted && !h.canceled ? json(h.unit) : json(nullptr)},
+          {"onTarget", h.canceled || !h.asked ? json(nullptr) : json(h.counts())},
+          {"status", h.canceled ? "canceled" : "finished"}};
+}
 }  // namespace
 
 // What the puck is and what it can do is only told when it is set up, and once more after an update.
@@ -84,21 +102,13 @@ void App::onResponse(int status, const std::string& body) {
 // --- sync --------------------------------------------------------------------------
 
 std::string App::syncBody() const {
-  json sessions = json::array();
-  for (auto& s : queue_) {
-    if (undoUntil_ && s.id == last_.id) continue;
-    if (sessions.size() == PER_SYNC) break;
-    sessions.push_back({{"id", s.id},
-                        {"habitId", s.habitId},
-                        {"finishedAt", isoDateTime(s.finishedAt, cfg_.tz)},
-                        {"value", s.value},
-                        {"target", s.target ? json(s.target) : json(nullptr)},
-                        {"endedBy", s.endedBy},
-                        {"finished", s.finished},
-                        {"mode", modeName(s.mode)},
-                        {"unit", s.unit.empty() ? json(nullptr) : json(s.unit)}});
+  json habitons = json::array();
+  for (auto& h : queue_) {
+    if (undoUntil_ && h.id == lastId_) continue;
+    if (habitons.size() == PER_SYNC) break;
+    habitons.push_back(onWire(h, cfg_.tz));
   }
-  return json{{"device", json::parse(device(false))}, {"configRevision", cfg_.revision}, {"sessions", sessions}}.dump();
+  return json{{"device", json::parse(device(false))}, {"configRevision", cfg_.revision}, {"habitons", habitons}}.dump();
 }
 
 void App::requestSync() {
@@ -112,7 +122,7 @@ void App::requestSync() {
   hal_.post("/api/device/v1/sync", token_, syncBody());
 }
 
-// Unsent sets stay, in case the puck comes back to the same user.
+// Unsent habitons stay, in case the puck comes back to the same user.
 void App::onRemoved() {
   token_ = "";
   const std::string language = cfg_.language;
@@ -139,8 +149,8 @@ void App::onSynced(int status, const std::string& body) {
   std::vector<Progress> progress;
   Config next;
   try {
-    gone = listOf<std::string>(r, "acceptedSessionIds");
-    for (auto& x : listOf<json>(r, "rejectedSessions")) gone.push_back(x.value("id", ""));
+    gone = listOf<std::string>(r, "acceptedHabitonIds");
+    for (auto& x : listOf<json>(r, "rejectedHabitons")) gone.push_back(x.value("id", ""));
     progress = listOf<Progress>(r, "progress");
     if (r.contains("config") && r["config"].is_object()) next = r["config"].get<Config>();
   } catch (const json::exception&) {
@@ -150,10 +160,10 @@ void App::onSynced(int status, const std::string& body) {
   }
   offline_ = false;
   told_ = FIRMWARE;
-  auto isGone = [&](const Session& s) { return std::find(gone.begin(), gone.end(), s.id) != gone.end(); };
+  auto isGone = [&](const Habiton& h) { return std::find(gone.begin(), gone.end(), h.id) != gone.end(); };
   queue_.erase(std::remove_if(queue_.begin(), queue_.end(), isGone), queue_.end());
   progress_ = progress;
-  // Never swap habits while a set is running. The revision stays old, so the next sync brings them again.
+  // Never swap habits while one is running. The revision stays old, so the next sync brings them again.
   if (!busy() && next.revision) {
     cfg_ = next;
     cursor_ = firstOpen();
@@ -165,7 +175,7 @@ void App::onSynced(int status, const std::string& body) {
   }
   persist();
   version_++;
-  const bool pending = std::any_of(queue_.begin(), queue_.end(), [&](const Session& s) { return !(undoUntil_ && s.id == last_.id); });
+  const bool pending = std::any_of(queue_.begin(), queue_.end(), [&](const Habiton& h) { return !(undoUntil_ && h.id == lastId_); });
   if (again || (pending && !gone.empty())) requestSync();
 }
 
@@ -178,8 +188,9 @@ void App::persist() {
                  {"told", told_},
                  {"config", cfg_},
                  {"progress", progress_},
-                 {"queue", queue_},
-                 {"unanswered", unanswered_},
+                 {"habitons", queue_},
+                 {"open", open_},
+                 {"asked", unanswered_},
                  {"reminded", reminded}}
                 .dump());
 }
@@ -190,8 +201,11 @@ void App::restore() {
   try {
     token_ = j.value("token", "");
     told_ = j.value("told", "");
-    queue_ = listOf<Session>(j, "queue");
-    unanswered_ = listOf<Session>(j, "unanswered");
+    queue_ = listOf<Habiton>(j, "habitons");
+    open_ = listOf<Habiton>(j, "open");
+    unanswered_ = listOf<Habiton>(j, "asked");
+    for (const char* old : {"queue", "unanswered"})
+      for (auto& s : listOf<json>(j, old)) queue_.push_back(fromSession(s));
     for (auto& r : listOf<json>(j, "reminded"))
       reminded_.push_back(
           {r.value("id", ""), r.value("day", int64_t(0)), r.value("at", int64_t(0)), r.value("slot", 0), r.value("count", 0)});

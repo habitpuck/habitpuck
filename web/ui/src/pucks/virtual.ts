@@ -40,11 +40,12 @@ export function forget(slot: number) {
 }
 
 const all = Array.from({ length: MAX }, (_, i) => i);
-/** Sets that have not reached a server yet. */
+/** Habitons that have not reached a server yet: done, in the middle of their rounds, or not answered. */
 export function unsentIn(slot: number): number {
   try {
-    const { queue = [], unanswered = [] } = JSON.parse(memory(slot).load() ?? '{}');
-    return queue.length + unanswered.length;
+    const state = JSON.parse(memory(slot).load() ?? '{}');
+    // The last two are from 0.1.1. The firmware takes them along when it starts.
+    return ['habitons', 'open', 'asked', 'queue', 'unanswered'].reduce((sum, name) => sum + (state[name]?.length ?? 0), 0);
   } catch {
     return 0;
   }

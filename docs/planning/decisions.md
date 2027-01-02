@@ -563,7 +563,18 @@ The StopWatch is what the mission describes: one finished thing with battery, ca
 
 **Proposed:**
 
-- `since` in the table of habits is the first day that matters, so that *not done* and *did not exist yet* differ. HabitPuck does not store so far when a habit was made.
+- `since` in the table of habits is the first day that matters, so that *not done* and *did not exist yet* differ. For habits from before, HabitPuck takes the day of their first habiton.
 - Progress also carries attempts and the sums of duration and number. Otherwise the days without would have to be added by hand before anything can be compared.
 - A period that is still running has no verdict until it is decided, as with the habit level.
 - An Excel file with the three tables (A-11). Where Excel expects a semicolon, a CSV opens as a single column, and 5.2 is not a number.
+- An hour between two rounds is the limit, whatever the day. Before, rounds were added up until midnight.
+- On the puck, a swipe down calls off what is running. The cross still means giving up, and that is an attempt.
+- The old addresses `/api/export.csv` and `/api/export.json` are gone. Nobody can have relied on them for long, and two truths would be one too many.
+
+## E-74 It stays SQLite
+**Decided, 2027-01-02.** The question was whether the log needs a "real" database. SQLite is one, only without a server, and that is the point: one container, one file, and a backup is a copy.
+
+A server such as Postgres pays off with many people on one instance, several servers that write at the same time, or programs that want to ask in SQL over the network. The first two are not our product, and the third is what the [data contract](../../contract/data.md) is for. It also keeps the door open: nobody outside sees the database, so it could be replaced without anyone noticing.
+
+- The table of habitons is `STRICT`, with the rules of the contract as constraints. SQLite would otherwise accept a word where a number belongs.
+- *Price:* the data folder must not be on a network share, see [installation](../user/installation.md#settings).

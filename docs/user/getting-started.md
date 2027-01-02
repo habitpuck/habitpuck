@@ -68,7 +68,7 @@ Then choose how you track it:
 
 "Every few days" counts from the last time: if you water the plants a day late, the next date moves too.
 
-**How much?** is optional as well. With a target, less is logged as an attempt, and numbers do not add up over the day: you enter your 1000 words once you have them. A time with a fixed length runs down and asks "Did you finish?" at the end. Countdown and intervals beep and vibrate unless you switch that off.
+**How much?** is optional as well, and so are several rounds of it, such as three times 60 seconds. With a target, less is logged as an attempt, and numbers do not add up over the day: you enter your 1000 words once you have them. A time with a fixed length runs down and asks "Did you finish?" at the end. Countdown and intervals beep and vibrate unless you switch that off.
 
 **What starts it** ties a habit to something you do anyway: *always after* breakfast, *always before* going to bed, or *whenever* you come home. If it is another habit of yours, the puck offers this one right after it.
 

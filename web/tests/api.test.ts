@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { createApp } from '../server/app.ts';
 import { loadConfig } from '../server/config.ts';
-import type { Habit, HabitInput, ProgressItem, Puck } from '../shared/types.ts';
-import { clock, example, freshStore, habit, matches } from './helpers.ts';
+import type { Habit, HabitInput, HabitonRow, ProgressItem, Puck } from '../shared/types.ts';
+import { clock, example, freshStore, habit, habiton, matches, refuses } from './helpers.ts';
 
 const files = mkdtempSync(join(tmpdir(), 'habitpuck-'));
 writeFileSync(join(files, 'index.html'), '<title>HabitPuck</title>');
@@ -45,6 +45,14 @@ async function newPuck(name = 'Kitchen') {
   return { id, waiting, answer, token: answer.token as string };
 }
 
+const log = async (part = ''): Promise<HabitonRow[]> => (await call('GET', `/api/data/v1/habitons.json${part}`)).body;
+/** From a puck that is only there for that. */
+async function hand(h: object) {
+  const { token } = await newPuck('Hand');
+  const r = await call('POST', '/api/device/v1/sync', { device, configRevision: 0, habitons: [h] }, token);
+  assert.equal(r.body.acceptedHabitonIds.length, 1);
+}
+
 test('a new puck says hello and is added', async () => {
   const puck = await newPuck();
   assert.equal(puck.waiting.code, '4821');
@@ -60,7 +68,7 @@ test('a new puck says hello and is added', async () => {
 test('what a puck can do is told once, and again after an update. A removed puck is turned away', async () => {
   const puck = await newPuck();
   const saved = async () => (await state()).pucks.find((p: Puck) => p.id === puck.id);
-  const sync = (x: object) => call('POST', '/api/device/v1/sync', { device: x, configRevision: 0, sessions: [] }, puck.token);
+  const sync = (x: object) => call('POST', '/api/device/v1/sync', { device: x, configRevision: 0, habitons: [] }, puck.token);
   assert.equal((await sync({ firmware: '0.1.0', batteryPercent: 50 })).status, 200);
   assert.deepEqual([(await saved()).battery, (await saved()).capabilities], [50, device.capabilities], 'the server remembers');
   await sync({ firmware: '0.2.0', capabilities: { ...device.capabilities, sound: false } });
@@ -80,57 +88,99 @@ test('sync with the examples of the contract', async () => {
   const first = (await call('POST', '/api/device/v1/sync', req, token)).body;
   matches('SyncResponse', first);
   assert.deepEqual(
-    first.rejectedSessions.map((x: { reason: string }) => x.reason),
+    first.rejectedHabitons.map((x: { reason: string }) => x.reason),
     ['unknown_habit', 'unknown_habit', 'unknown_habit'],
   );
   for (const { id, ...input } of example('sync-response').config.habits as Habit[])
     assert.equal((await call('POST', '/api/habits', input)).body.id, id);
   const second = (await call('POST', '/api/device/v1/sync', req, token)).body;
   matches('SyncResponse', second);
-  assert.equal(second.acceptedSessionIds.length, 3);
+  assert.equal(second.acceptedHabitonIds.length, 3);
   assert.deepEqual(second.config.habits, example('sync-response').config.habits);
 
   // The answer got lost, the puck sends everything again.
   const third = (await call('POST', '/api/device/v1/sync', { ...req, configRevision: second.config.revision }, token)).body;
-  assert.equal(third.acceptedSessionIds.length, 3);
+  assert.equal(third.acceptedHabitonIds.length, 3);
   assert.equal(third.config, null);
   assert.equal(third.progress.find((p: ProgressItem) => p.id === 'stand-on-one-leg').completions, 1);
   assert.equal(third.progress.find((p: ProgressItem) => p.id === 'dance-to-a-song').completions, 0, 'not finished, does not count');
-  assert.equal((await call('GET', '/api/sessions')).body.length, 3);
-  assert.equal((await call('GET', '/api/export.json')).body.length, 3);
-  assert.match((await call('GET', '/api/export.csv')).body, /2027-01-20,.*stand-on-one-leg,Stand on one leg,60,s,60,1,target,Virtual/);
+  const habitons = await log();
+  assert.equal(habitons.length, 3);
+  for (const h of habitons) matches('Habiton', h);
+  assert.match(
+    (await call('GET', '/api/data/v1/habitons.csv')).body,
+    /stand-on-one-leg,Stand on one leg,body,move,track,.*,60,,,1,finished,puck,Virtual,/,
+  );
 });
 
-test('one bad set does not hold up the others', async () => {
+test('one bad habiton does not hold up the others', async () => {
   const { token } = await newPuck();
-  const { sessions } = example('sync-request');
-  const bad = { ...sessions[0], id: 'not-a-uuid' };
-  const r = (await call('POST', '/api/device/v1/sync', { device, configRevision: 0, sessions: [bad, sessions[1]] }, token)).body;
-  assert.deepEqual(r.rejectedSessions, [{ id: 'not-a-uuid', reason: 'invalid' }]);
-  assert.deepEqual(r.acceptedSessionIds, [sessions[1].id]);
+  const { habitons } = example('sync-request');
+  const bad = { ...habitons[0], id: 'not-a-uuid' };
+  const r = (await call('POST', '/api/device/v1/sync', { device, configRevision: 0, habitons: [bad, habitons[1]] }, token)).body;
+  assert.deepEqual(r.rejectedHabitons, [{ id: 'not-a-uuid', reason: 'invalid' }]);
+  assert.deepEqual(r.acceptedHabitonIds, [habitons[1].id]);
+});
+
+test('server and contract refuse the same habitons', async () => {
+  const { token } = await newPuck();
+  const [timed, counted] = example('sync-request').habitons;
+  const tap = { ...timed, trackMode: 'check', startedAt: null, duration: null, onTarget: null };
+  const canceled = { ...timed, duration: null, onTarget: null, status: 'canceled' };
+  const send = async (h: object) => {
+    const body = { device, configRevision: 0, habitons: [{ ...h, id: crypto.randomUUID() }] };
+    return (await call('POST', '/api/device/v1/sync', body, token)).body.acceptedHabitonIds.length === 1;
+  };
+  for (const h of [tap, canceled, { ...timed, onTarget: null }, { ...counted, count: 5.2, unit: 'km', onTarget: null }]) {
+    matches('RawHabiton', h);
+    assert.ok(await send(h), JSON.stringify(h));
+  }
+  const changes: [object, object][] = [
+    [tap, { duration: 5 }],
+    [tap, { onTarget: true }],
+    [timed, { count: 1, unit: 'times' }],
+    [timed, { duration: 0 }],
+    [timed, { duration: 1.5 }],
+    [timed, { endedAt: null }],
+    [timed, { endedAt: 'yesterday' }],
+    [timed, { status: 'partial' }],
+    [timed, { trackMode: 'hum' }],
+    [counted, { unit: null }],
+    [counted, { count: null }],
+    [canceled, { duration: 38 }],
+  ];
+  for (const [h, change] of changes) {
+    refuses('RawHabiton', { ...h, ...change });
+    assert.ok(!(await send({ ...h, ...change })), JSON.stringify(change));
+  }
 });
 
 test('the language reaches the puck', async () => {
   const { token } = await newPuck();
   const ask = async (configRevision: number) =>
-    (await call('POST', '/api/device/v1/sync', { device, configRevision, sessions: [] }, token)).body.config;
+    (await call('POST', '/api/device/v1/sync', { device, configRevision, habitons: [] }, token)).body.config;
   const first = await ask(0);
   assert.equal(first.language, 'en');
   await call('PUT', '/api/settings', { ...(await state()).settings, language: 'de' });
   assert.equal((await ask(first.revision)).language, 'de');
 });
 
-test('habits: create, change, tick off in the browser, archive', async () => {
+test('habits: create, change, do, take back, archive', async () => {
   const { id } = (await call('POST', '/api/habits', habit({ name: 'Floss' }))).body;
   assert.equal((await call('PUT', `/api/habits/${id}`, habit({ name: 'Floss at night' }))).status, 200);
-  assert.equal((await call('POST', `/api/habits/${id}/sessions`, {})).status, 200);
+  const before = await state();
+  const made = before.habits.find((h: Habit) => h.id === id);
+  assert.deepEqual([made.name, made.created], ['Floss at night', before.today]);
+  await hand(habiton(made, before.today));
   const s = await state();
-  assert.equal(s.habits.find((h: Habit) => h.id === id).name, 'Floss at night');
   assert.equal(s.progress.find((p: ProgressItem) => p.id === id).completions, 1);
-  const [last] = (await call('GET', '/api/sessions')).body.filter((x: { habitId: string }) => x.habitId === id);
-  assert.equal((await call('DELETE', `/api/sessions/${last.id}`)).status, 200);
+  const own = async () => (await log()).filter((x) => x.habitId === id);
+  const [last] = await own();
+  assert.equal((await call('DELETE', `/api/habitons/${last.id}`)).status, 200);
+  assert.deepEqual(await own(), []);
   assert.equal((await call('PUT', `/api/habits/${id}/archived`, { archived: true })).status, 200);
-  assert.equal((await state()).habits.find((h: Habit) => h.id === id).archived, true);
+  const gone = (await state()).habits.find((h: Habit) => h.id === id);
+  assert.deepEqual([gone.archived, gone.archivedOn], [true, before.today]);
   assert.equal((await call('PUT', '/api/habits/order', [id])).status, 200);
 });
 
@@ -140,7 +190,8 @@ test('habits can be shared as a file, on all pucks or on one', async () => {
   assert.deepEqual((await call('POST', '/api/import', file)).body, { habits: 3, skipped: [], changed: [] });
   const after = (await state()).habits as Habit[];
   assert.equal(after.length, count + 3);
-  const { id: _, pucks, ...copy } = after[after.length - 1];
+  const { id: _, pucks, created, ...copy } = after[after.length - 1];
+  assert.equal(created, (await state()).today, 'new here, however old the file is');
   assert.deepEqual([copy, pucks], [file.habits.at(-1), null]);
 
   const { id: puck } = await newPuck();
@@ -168,7 +219,7 @@ test('another device takes the place of a puck, with everything that is on it', 
   const added = await call('POST', '/api/pucks', { announcement: waiting.id, name: 'Hall', replaces: lost.id });
   assert.equal(added.body.id, lost.id);
   const { token } = (await call('POST', '/api/device/v1/announce', hello)).body;
-  const sync = { device: { firmware: '0.1.0' }, configRevision: 0, sessions: [] };
+  const sync = { device: { firmware: '0.1.0' }, configRevision: 0, habitons: [] };
   const { config } = (await call('POST', '/api/device/v1/sync', sync, token)).body;
   assert.ok(config.habits.some((h: Habit) => h.id === habitId));
   assert.equal((await call('POST', '/api/device/v1/sync', sync, lost.token)).status, 401, 'the old one is out');
@@ -179,23 +230,27 @@ test('the whole setup leaves as a file and comes back', async () => {
   assert.match(r.headers.get('content-disposition') ?? '', /habitpuck-2027-01-\d\d\.json/);
   const file = await r.json();
   matches('SetupFile', file);
-  assert.ok(file.sessions.length > 0);
-  assert.equal((await call('GET', '/api/setup.json')).body.sessions.length, 0, 'the log only if asked for');
+  assert.ok(file.habitons.length > 0);
+  assert.equal((await call('GET', '/api/setup.json')).body.habitons.length, 0, 'the log only if asked for');
   const before = await state();
   assert.equal((await call('POST', '/api/setup', file)).status, 200);
   const { settings: _, ...same } = await state();
   const { settings: __, ...was } = before;
   assert.deepEqual(same, was);
-  assert.equal((await call('POST', '/api/setup', { ...file, version: 2 })).body.error, 'setup');
+  assert.equal((await call('POST', '/api/setup', { ...file, version: 3 })).body.error, 'setup');
+  const [one] = file.habitons;
+  assert.equal((await call('POST', '/api/setup', { ...file, habitons: [{ ...one, day: '2020-01-01' }] })).body.error, 'setup');
   assert.equal((await call('POST', '/api/setup', { ...file, habits: 7 })).body.error, 'setup');
 });
 
 test('the log of a period', async () => {
-  const all = (await call('GET', '/api/export.json')).body;
-  const day = all[0].day;
-  const some = (await call('GET', `/api/sessions?from=${day}&to=${day}`)).body;
-  assert.ok(some.length > 0 && some.every((x: { day: string }) => x.day === day));
-  assert.deepEqual((await call('GET', '/api/sessions?to=2020-01-01')).body, []);
+  const [{ day }] = await log();
+  const some = await log(`?from=${day}&to=${day}`);
+  assert.ok(some.length > 0 && some.every((x) => x.day === day));
+  assert.deepEqual(await log('?to=2020-01-01'), []);
+  for (const table of ['habits', 'progress'])
+    assert.ok((await call('GET', `/api/data/v1/${table}.json`)).body.length > 0 && (await call('GET', `/api/data/v1/${table}.csv`)).body);
+  assert.deepEqual((await call('GET', '/api/data/v1/progress.json?to=2020-01-01')).body, []);
 });
 
 test('bad input is refused with a code', async () => {
@@ -219,7 +274,7 @@ test('bad input is refused with a code', async () => {
   assert.equal((await call('PUT', '/api/habits/order', {})).status, 400);
   assert.equal((await call('POST', '/api/device/v1/announce', { announceId: 'x', code: '1', device })).status, 400);
   const { token } = await newPuck();
-  assert.equal((await call('POST', '/api/device/v1/sync', { sessions: 7 }, token)).status, 400);
+  assert.equal((await call('POST', '/api/device/v1/sync', { habitons: 7 }, token)).status, 400);
 });
 
 test('the web server itself', async () => {
@@ -238,7 +293,13 @@ test('the web server itself', async () => {
 test('the state tells how much of a habit each one is, a puck does not get to know', async () => {
   const { id } = (await call('POST', '/api/habits', habit({ name: 'Level', target: null, mode: 'check' }))).body;
   const other = (await call('POST', '/api/habits', habit({ name: 'No goal', goal: null, target: null, mode: 'check' }))).body.id;
-  await call('POST', `/api/habits/${id}/sessions`);
+  const s = await state();
+  await hand(
+    habiton(
+      s.habits.find((h: Habit) => h.id === id),
+      s.today,
+    ),
+  );
   const { levels, progress } = (await call('GET', '/api/state')).body;
   assert.deepEqual([levels[id].percent, levels[other].percent], [3, 0], 'one of thirty days');
   assert.ok(progress.every((p: object) => !('level' in p)));

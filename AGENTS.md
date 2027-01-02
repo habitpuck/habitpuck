@@ -40,8 +40,8 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 ## Fixed rules
 
 1. **One container.** The web app runs in exactly one Docker container with one volume. No second database, no worker, no bundled MQTT broker.
-2. **Data flows one way.** Configuration only goes from server to puck, finished sets (habitons) only from puck to server. The puck never changes habits.
-3. **The puck works offline.** No screen may wait for Wi-Fi or server. Sets are stored locally first, then sent.
+2. **Data flows one way.** Configuration only goes from server to puck, habitons only from puck to server. The puck never changes habits.
+3. **The puck works offline.** No screen may wait for Wi-Fi or server. Habitons are stored locally first, then sent.
 4. **We own the raw log.** Every habiton is in the container's SQLite file. Home Assistant and others get a copy and are never the source. Data flows out, never in: no import from other trackers, and no other program can tick something off. Only a puck and the web app write to the log.
 5. **The web app has two jobs:** managing pucks and their habits, and the review. The page of a puck stays about today. Everything about the past is calculated from the log, there are no stored totals. Rules for charts and numbers: [looking-back.md](docs/planning/looking-back.md#rules-for-numbers).
 6. **Outputs are modules.** Each can be switched off, and everything else runs without it. Only the Home Assistant module knows about Home Assistant.
@@ -49,7 +49,7 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 8. **The virtual puck is a board.** It uses the same `core/` and `ui/` as the device. The puck's interface is never rebuilt in JavaScript.
 9. **Contract first, then code.** Interface changes start in `contract/`, with an example. Web and firmware follow in the same commit.
 10. **No secrets and no private hostnames in the repo.** Examples use `habitpuck.example.org`.
-11. **Mind users and pucks.** Habits and sets belong to a user, a user can have several pucks, and a habit can be on all of them or only on some. For now there is exactly one user and no management, but no code may assume it stays that way. What a puck can do is found out once, during setup, and never a setting.
+11. **Mind users and pucks.** Habits and habitons belong to a user, a user can have several pucks, and a habit can be on all of them or only on some. For now there is exactly one user and no management, but no code may assume it stays that way. What a puck can do is found out once, during setup, and never a setting.
 12. **Modules keep to themselves.** `web/shared/` knows neither server nor browser, the two never import from each other, and every table has one module that touches it. `web/tests/modules.test.ts` checks that.
 13. **No visible text in code.** Every text is in `locales/en.json`, see [locales/README.md](locales/README.md). The server answers with codes, never with sentences.
 14. **Mind the license.** Our code is under the EUPL-1.2. New dependencies and copied code may be under MIT, BSD, ISC, Apache-2.0, MPL-2.0 or, for fonts, OFL. Ask before adding anything else. Whatever ends up in the firmware, the image or the simulator goes into [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

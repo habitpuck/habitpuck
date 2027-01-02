@@ -106,6 +106,18 @@ export class App {
     await this.page.mouse.up();
     await this.page.waitForTimeout(500);
   }
+  /** Back, or calling off what is running. */
+  async swipeDown() {
+    const box = await this.front.boundingBox();
+    if (!box) throw new Error('no puck');
+    const x = box.x + box.width / 2;
+    await this.page.mouse.move(x, box.y + box.height * 0.3);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x, box.y + box.height * 0.65, { steps: 8 });
+    await this.page.waitForTimeout(60);
+    await this.page.mouse.up();
+    await this.page.waitForTimeout(500);
+  }
 }
 
 /** Where the n-th of `of` habits is on the display, counted from twelve o'clock. For three or more. */

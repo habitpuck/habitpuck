@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { addDays } from '../../../shared/calendar.ts';
 import { canFallShort, LOOK_BACK, levelStart, type Span } from '../../../shared/progress.ts';
 import { domains } from '../../generated/library.ts';
-import { call, type Habit, type Session, type State } from '../common/api.ts';
+import { call, type Habit, type Habiton, type State } from '../common/api.ts';
 import { Disc, Icon } from '../common/look.tsx';
 import { Name } from '../common/name.tsx';
 import { amount, kindText, levelOfText, levelOfYear, standingText, t, targetText, trackText } from '../common/text.ts';
@@ -15,7 +15,7 @@ const RANGES = [LOOK_BACK, 60, 90];
 /** The last so many days, or a calendar year. No range is as long as the year 1000. */
 const isYear = (range: number) => range > 1000;
 
-/** From the year of the first entry to this one, newest first. */
+/** From the year of the first habiton to this one, newest first. */
 function yearsOf(first: string | null, today: string): number[] {
   const now = Number(today.slice(0, 4));
   const then = Math.min(now, Number(first?.slice(0, 4) ?? now));
@@ -85,7 +85,7 @@ function Compare(p: {
 interface Loaded {
   year: boolean;
   span: Span;
-  sessions: Session[];
+  habitons: Habiton[];
 }
 interface Props {
   s: State;
@@ -107,8 +107,8 @@ export function HabitPage({ s, habit: h, act, edit, back, fail }: Props) {
   // Also with every new state of the server, because something may have been added.
   useEffect(() => {
     let current = true;
-    call<Session[]>('GET', `/api/sessions?from=${start}&to=${to}`).then(
-      (sessions) => current && setPast({ year, span: { from, to, today: s.today }, sessions }),
+    call<Habiton[]>('GET', `/api/data/v1/habitons.json?from=${start}&to=${to}`).then(
+      (habitons) => current && setPast({ year, span: { from, to, today: s.today }, habitons }),
       (e) => current && fail(e.message),
     );
     return () => {
@@ -171,14 +171,14 @@ function factsOf(s: State, h: Habit, today: string | null, x: ReturnType<typeof 
 }
 
 function Past(p: Loaded & { s: State; h: Habit; picked: string[]; pick: (ids: string[]) => void }) {
-  const { s, h, year, span, sessions, picked } = p;
+  const { s, h, year, span, habitons, picked } = p;
   const { today } = s;
   const avoid = isAvoided(h);
-  const past = lookBack(h, sessions, span, year);
+  const past = lookBack(h, habitons, span, year);
   const { days, months, part, level, weeks } = past;
   const others = s.habits.filter((o) => o.id !== h.id && !o.archived);
   const shown = picked.flatMap((id) => others.filter((o) => o.id === id));
-  const guestDays = shown.map((o) => daysFor(o, sessions, span));
+  const guestDays = shown.map((o) => daysFor(o, habitons, span));
   const guests = shown.map((o, i) => ({ name: o.name, days: new Map(guestDays[i].map((d) => [d.day, d])) }));
   const facts = factsOf(s, h, year ? null : today, past);
   const share = year

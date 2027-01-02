@@ -4,25 +4,26 @@ How finished habits are stored, and what the web app will make of them. Decided 
 
 ## How it is stored
 
-This is how it works today. What comes next is agreed in the [data contract](../../contract/data.md): start and end, all rounds as one habiton, and whether it was on target instead of the target itself ([E-73](decisions.md#e-73-the-habiton-and-three-tables)).
-
-**One row per finished set, in SQLite.** That is a database that reads like a spreadsheet. The table and the calendar are two views of the same rows, not two ways to store them.
+**One row per habiton, in SQLite.** That is a database that reads like a spreadsheet. The table and the calendar are two views of the same rows, not two ways to store them.
 
 | Column | Example | Why |
 |---|---|---|
 | `id` | a UUID, made by the puck | nothing is counted twice |
 | `user_id`, `habit_id` | `u1`, `write` | the habit can be renamed, the id stays |
-| `finished_at` | `2027-03-14T21:40:00+01:00` | with offset, so the time of day is right even after travelling |
-| `local_day` | `2027-03-14` | the day it counted for |
-| `value`, `mode`, `unit` | `1040`, `count`, `words` | what it was. Stays as it was when the habit changes |
-| `target` | `1000` | what it was measured against at the time |
-| `finished` | yes | the answer to "Did you finish?" |
-| `ended_by`, `device_id` | `user`, the puck in the kitchen | where it came from, empty if entered in the browser |
+| `track_mode` | `count` | how it was done, even if the habit changes |
+| `day` | `2027-03-14` | the day it counts for, also if nobody remembers the time |
+| `started_at`, `ended_at`, `logged_at` | `2027-03-14T21:40:00+01:00` | with offset, so the time of day is right even after travelling |
+| `duration`, `count`, `unit` | `1040`, `words` | what it was, all rounds together |
+| `on_target`, `status` | yes, `finished` | whether it was what the habit asked for on that day |
+| `source`, `puck_id` | the puck in the kitchen | where it came from |
+| `changed_at` | empty | when somebody corrected it |
+
+These are the fields of the [data contract](../../contract/data.md), without what follows from the habit. What each of them means, and which cases they have to cover, is written there ([E-73](decisions.md#e-73-the-habiton-and-three-tables)).
 
 Three rules keep this useful for many years:
 
 1. **Store what happened, calculate everything else.** Completions, levels, months and records come from the rows whenever someone looks. There are no stored totals that could be wrong, and a correction works everywhere at once. Fifteen habitons a day are about 5,500 rows a year. Even with ten years in the file, the months of a year are added up in about 5 ms.
-2. **A row must be readable on its own.** That is why it carries unit and target. Whether it counted is decided by the target it had then. How often something should happen is a matter of today: the past is read with the habit as it is now, and former goals are not kept.
+2. **A row must be readable on its own.** That is why it carries its unit and whether it was on target, by the target it had then. How often something should happen is a matter of today: the past is read with the habit as it is now, and former goals are not kept.
 3. **What a habit is about may change afterwards.** Domain and kind are read from the habit. If you move "Violin" from *Other* to *Creative*, the past moves too, because you have only corrected a label.
 
 **Not chosen:** a spreadsheet or Markdown files as the store. Both are good to read and bad to write to from several pucks at once. They are what comes out, not what is behind it.

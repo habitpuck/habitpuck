@@ -24,6 +24,7 @@ struct Interval {
   std::vector<Step> steps;
 
   int seconds(const Step& s) const { return s.length * (unit == Unit::Minutes ? 60 : 1); }
-  int total() const;  // seconds
+  int total() const;             // seconds
+  int worked(int passed) const;  // the same without breaks, as far as it has come
   Phase at(uint32_t ms) const;
 };

@@ -1,6 +1,6 @@
 // A made-up year, 2026, to try out and test everything that looks back. The same every time.
 import { addDays, daysBetween, localIso, offsetMinutes, weekday } from '../shared/calendar.ts';
-import type { HabitInput, SessionInput } from '../shared/types.ts';
+import type { HabitInput, RawHabiton } from '../shared/types.ts';
 import type { Store } from './store.ts';
 
 const YEAR = 2026;
@@ -121,26 +121,35 @@ const HABITS = {
   piano: { ...base, ...silent, name: 'Play piano', kind: 'music', mode: 'stopwatch', goal: null },
 } satisfies Record<string, HabitInput>;
 type HabitName = keyof typeof HABITS;
-interface Entry extends Omit<SessionInput, 'habitId'> {
+interface Entry extends Omit<RawHabiton, 'habitId'> {
+  endedAt: string;
   habit: HabitName;
 }
 
-/** Every finished set of the year, oldest first. */
+/** Every habiton of the year, oldest first. */
 export function demoYear(): Entry[] {
   const roll = dice(YEAR);
   const between = (a: number, b: number) => a + roll() * (b - a);
   /** `hour` is the time on the wall, 21.5 is half past nine in the evening. */
   const entry = (habit: HabitName, day: string, hour: number, result: Partial<Entry> = {}): Entry => {
-    const { target } = HABITS[habit];
+    const { mode, target, unit } = HABITS[habit];
     const utc = Date.parse(`${day}T00:00:00Z`) + hour * 3_600_000 - offsetMinutes(Date.parse(`${day}T12:00:00Z`), ZONE) * 60_000;
     const hex = Array.from({ length: 12 }, () => Math.floor(roll() * 16).toString(16)).join('');
     const id = `20260000-0000-4000-8000-${hex}`;
-    const endedBy = HABITS[habit].mode === 'countdown' ? 'target' : 'user';
-    return { id, habit, finishedAt: localIso(new Date(utc), ZONE), value: target ?? 1, target, endedBy, finished: true, ...result };
+    const at = (seconds: number) => localIso(new Date(utc - seconds * 1000), ZONE);
+    const duration = mode === 'countdown' || mode === 'stopwatch' ? (result.duration ?? target) : null;
+    return {
+      ...{ id, habit, trackMode: mode, startedAt: duration ? at(duration) : null, endedAt: at(0), loggedAt: at(0), duration },
+      ...{ count: mode === 'count' ? target : null, unit, onTarget: target === null ? null : true, status: 'finished', ...result },
+    };
   };
   /** Either let go too early, or the time ran out without having held it all the way. */
-  const failure = (): Partial<Entry> =>
-    roll() < 0.7 ? { value: Math.floor(between(24, 59)), endedBy: roll() < 0.5 ? 'motion' : 'user' } : { finished: false };
+  const failure = (): Partial<Entry> => {
+    if (roll() >= 0.7) return { onTarget: false };
+    const duration = Math.floor(between(24, 59));
+    roll(); // One more, or everything after it would be another year.
+    return { duration, onTarget: false };
+  };
 
   const writing = writingDays(roll);
   return [
@@ -152,8 +161,8 @@ export function demoYear(): Entry[] {
     ...stretchDays(roll).map((d) => entry('stretch', d, roll() < 0.6 ? between(12.2, 13.5) : between(17, 19))),
     ...DRINKS.map((d) => entry('alcohol', d, between(19, 23.4))),
     ...cups(roll, new Set(writing)).map(({ day, hour }) => entry('coffee', day, hour + roll())),
-    ...pianoDays(roll).map((d) => entry('piano', d, between(16, 19), { value: Math.round(between(8, 45)) * 60 })),
-  ].sort((a, b) => Date.parse(a.finishedAt) - Date.parse(b.finishedAt));
+    ...pianoDays(roll).map((d) => entry('piano', d, between(16, 19), { duration: Math.round(between(8, 45)) * 60 })),
+  ].sort((a, b) => Date.parse(a.endedAt) - Date.parse(b.endedAt));
 }
 
 /** Waits for a browser to take it in hand, see Pucks.lend. */
@@ -184,7 +193,7 @@ export function fillDemo(store: Store, user: string) {
     settings.save(user, { ...settings.of(user), timezone: ZONE });
     pucks.restore(user, [PUCK]);
     const ids = Object.fromEntries(Object.entries(HABITS).map(([name, h]) => [name, habits.save(user, h)]));
-    for (const { habit, ...set } of demoYear()) log.add(user, PUCK.id, { ...set, habitId: ids[habit] });
+    for (const { habit, ...x } of demoYear()) log.add(user, PUCK.id, { ...x, habitId: ids[habit] });
   });
   database.now = now;
 }

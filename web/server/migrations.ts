@@ -1,5 +1,8 @@
 // Every change to the tables, in order. Never edit one that has been released, add another.
-export const MIGRATIONS = [
+import type { DatabaseSync } from 'node:sqlite';
+import { habitonsFrom } from './sessions.ts';
+
+export const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   `
   CREATE TABLE users (id TEXT PRIMARY KEY, timezone TEXT NOT NULL, sound INTEGER NOT NULL DEFAULT 1, vibration INTEGER NOT NULL DEFAULT 1, revision INTEGER NOT NULL DEFAULT 1);
   CREATE TABLE devices (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, board TEXT, firmware TEXT, battery INTEGER, last_sync TEXT);
@@ -83,4 +86,57 @@ export const MIGRATIONS = [
   -- Whether attempts are shown next to the habit level.
   UPDATE habits SET data = json_set(data, '$.attempts', json('false'));
 `,
+  (db) => {
+    // One row per habiton, as agreed in contract/data.md. The table refuses what the contract does.
+    db.exec(`
+  CREATE TABLE habitons (
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, habit_id TEXT NOT NULL, track_mode TEXT NOT NULL,
+    day TEXT NOT NULL CHECK (day IS date(day)),
+    started_at TEXT, ended_at TEXT CHECK (substr(ended_at, 1, 10) = day), logged_at TEXT NOT NULL,
+    duration INTEGER CHECK (duration > 0), count REAL CHECK (count > 0), unit TEXT,
+    on_target INTEGER CHECK (on_target IN (0, 1)),
+    status TEXT NOT NULL CHECK (status IN ('finished', 'canceled')),
+    source TEXT NOT NULL CHECK (source IN ('puck', 'web')), puck_id TEXT, changed_at TEXT,
+    CHECK ((count IS NULL) = (unit IS NULL)),
+    CHECK (count IS NULL OR track_mode NOT IN ('countdown', 'stopwatch', 'interval')),
+    CHECK (track_mode NOT IN ('check', 'motion') OR COALESCE(started_at, duration, count, on_target) IS NULL),
+    CHECK (status = 'finished' OR COALESCE(duration, count, on_target) IS NULL),
+    CHECK (source = 'puck' OR puck_id IS NULL),
+    FOREIGN KEY (user_id, habit_id) REFERENCES habits(user_id, id)
+  ) STRICT;
+  CREATE INDEX habitons_by_day ON habitons(user_id, habit_id, day);
+  -- Rounds need something to reach.
+  UPDATE habits SET data = json_set(data, '$.sets', 1) WHERE json_extract(data, '$.target') IS NULL;
+  ALTER TABLE habits ADD COLUMN created_on TEXT;
+  ALTER TABLE habits ADD COLUMN archived_on TEXT;`);
+    for (const { id: user } of db.prepare('SELECT id FROM users').all()) {
+      const habits = db
+        .prepare(
+          "SELECT id, json_extract(data, '$.sets') AS sets, json_extract(data, '$.interval') AS interval FROM habits WHERE user_id = ?",
+        )
+        .all(user)
+        .map((h) => ({ ...h, interval: h.interval && JSON.parse(String(h.interval)) }));
+      const sessions = db
+        .prepare(
+          'SELECT id, habit_id AS habitId, finished_at AS finishedAt, value, target, finished = 1 AS finished, mode, unit, device_id AS puck FROM sessions WHERE user_id = ? ORDER BY datetime(finished_at)',
+        )
+        .all(user)
+        .map((s) => ({ ...s, finished: s.finished === 1 }));
+      const insert = db.prepare('INSERT INTO habitons VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+      for (const h of habitonsFrom(
+        sessions as unknown as Parameters<typeof habitonsFrom>[0],
+        habits as Parameters<typeof habitonsFrom>[1],
+      )) {
+        const reached = h.onTarget === null ? null : +h.onTarget;
+        const what = [h.trackMode, h.day, h.startedAt, h.endedAt, h.loggedAt, h.duration, h.count, h.unit, reached, h.status];
+        insert.run(h.id, user, h.habitId, ...what, h.source, h.puck, h.changedAt);
+      }
+    }
+    // Nobody wrote down when a habit was made. Its first habiton is as close as it gets.
+    const edge = (f: string) =>
+      `COALESCE((SELECT ${f}(day) FROM habitons h WHERE h.user_id = habits.user_id AND h.habit_id = habits.id), date('now'))`;
+    db.exec(`UPDATE habits SET created_on = ${edge('min')}, archived_on = CASE WHEN archived THEN ${edge('max')} END;
+  DROP TABLE sessions;
+  UPDATE users SET revision = revision + 1;`);
+  },
 ];

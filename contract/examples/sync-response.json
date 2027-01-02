@@ -1,11 +1,11 @@
 {
   "serverTime": "2027-01-20T07:21:11+01:00",
-  "acceptedSessionIds": [
+  "acceptedHabitonIds": [
     "5f0c6a1e-3b1d-4c5e-9f57-0a5b8f7d2c11",
     "a3d9e0b4-7c52-4d0e-8a6b-2f1c9e4b7d22",
     "0c9e6a54-7d0f-4c0b-b0a4-6d1f5a3e8b33"
   ],
-  "rejectedSessions": [],
+  "rejectedHabitons": [],
   "config": {
     "revision": 7,
     "language": "en",
@@ -249,7 +249,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-20",
       "completions": 1,
-      "setsToday": 0,
       "lastCompleted": "2027-01-20"
     },
     {
@@ -257,7 +256,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-18",
       "completions": 0,
-      "setsToday": 0,
       "lastCompleted": null
     },
     {
@@ -265,7 +263,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-18",
       "completions": 1,
-      "setsToday": 1,
       "lastCompleted": "2027-01-18"
     },
     {
@@ -273,7 +270,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-20",
       "completions": 2,
-      "setsToday": 0,
       "lastCompleted": "2027-01-20"
     },
     {
@@ -281,7 +277,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-20",
       "completions": 0,
-      "setsToday": 0,
       "lastCompleted": "2027-01-19"
     },
     {
@@ -289,7 +284,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-01",
       "completions": 2,
-      "setsToday": 0,
       "lastCompleted": "2027-01-13"
     },
     {
@@ -297,7 +291,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-20",
       "completions": 0,
-      "setsToday": 0,
       "lastCompleted": null
     },
     {
@@ -305,7 +298,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-20",
       "completions": 0,
-      "setsToday": 0,
       "lastCompleted": null
     },
     {
@@ -313,7 +305,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-18",
       "completions": 0,
-      "setsToday": 0,
       "lastCompleted": null
     },
     {
@@ -321,7 +312,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-01",
       "completions": 1,
-      "setsToday": 0,
       "lastCompleted": "2027-01-08"
     },
     {
@@ -329,7 +319,6 @@
       "date": "2027-01-20",
       "periodStart": "2027-01-20",
       "completions": 4,
-      "setsToday": 0,
       "lastCompleted": "2027-01-20"
     }
   ]

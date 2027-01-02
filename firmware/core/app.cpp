@@ -8,6 +8,7 @@ constexpr uint32_t UNDO_MS = 5000, SLEEP_MS = 30000, TIMEOUT_MS = 15000, ANNOUNC
 constexpr int BY_MISTAKE_S = 3;         // stopped before that: nobody meant to start
 constexpr uint32_t PUT_AWAY_MS = 5000;  // time to put the puck away before motion means anything
 constexpr uint32_t SWING_MS = 3000;     // a door that opens and closes moves the puck more than once
+constexpr int64_t ROUNDS_S = 3600;      // after that long a break, the next round is not a round any more
 }  // namespace
 
 App::App(Hal& hal) : hal_(hal) {
@@ -60,7 +61,7 @@ void App::home() {
   const auto all = items();
   if (cursor_ >= int(all.size())) cursor_ = 0;
   focus_ = false;
-  if (screen_ == Screen::Result && last_.counts()) {
+  if (screen_ == Screen::Result && last_.counts() && !roundsOf(last_.habitId)) {
     const int next = firstOpen();
     bool here = false;
     for (int i = pageStart(); i < std::min(int(all.size()), pageStart() + perPage_); i++)
@@ -78,8 +79,9 @@ void App::home() {
 }
 
 void App::wake() {
-  // Whatever happens elsewhere, nobody loses a running set or misses a reminder.
+  // Whatever happens elsewhere, nobody loses what is running or misses a reminder.
   if (busy() || screen_ == Screen::Remind) return requestSync();
+  expire();
   const std::string called = unseen_;
   shownDay_ = dayNumber(today());
   cursor_ = firstOpen();
@@ -141,9 +143,9 @@ void App::select() {
     // Without a focus there is nothing to start yet, unless there is only one.
     case Screen::List: return focus_ || items().size() == 1 ? pick(cursor_) : next();
     case Screen::Ready: return start();
-    case Screen::Run: return stop("user");
+    case Screen::Run: return stop();
     case Screen::Ask: return answer(yes_);
-    case Screen::Count: return finish(count_, "user");
+    case Screen::Count: return finish(count_);
     case Screen::Result: return home();
     // For something to avoid it was only a note.
     case Screen::Remind: return habit()->goal.atMost ? home() : begin(active_);
@@ -156,7 +158,7 @@ void App::select() {
 void App::begin(int habit) {
   active_ = habit;
   unseen_.clear();
-  if (counter()) return finish(1, "user");
+  if (counter()) return finish(1);
   const Habit& h = cfg_.habits[size_t(habit)];
   const Look look = state(h).look;
   if (h.timed() || look == Look::Done || look == Look::Avoid) return show(Screen::Ready);
@@ -166,7 +168,7 @@ void App::begin(int habit) {
 bool App::counter() const {
   if (cfg_.habits.size() != 1) return false;
   const Habit& h = cfg_.habits[0];
-  return h.once() && h.sets == 1 && (h.goal.atMost || h.goal.times != 1);
+  return h.once() && (h.goal.atMost || h.goal.times != 1);
 }
 void App::again() {
   if (habit()) begin(active_);
@@ -174,24 +176,38 @@ void App::again() {
 
 void App::start() {
   const Habit& h = *habit();
-  if (h.once()) return finish(1, "user");
+  if (h.once()) return finish(1);
   if (h.mode == Mode::Count) {
     count_ = h.target ? h.target : 1;
     return show(Screen::Count);
   }
   started_ = hal_.millis();
+  startedAt_ = hal_.unixTime();
   phase_ = 0;
   signal(Signal::Go, {});
   show(Screen::Run);
 }
 
-void App::stop(const char* by) {
+void App::stop(bool byMotion) {
   const int seconds = int(elapsedMs() / 1000);
   if (seconds < BY_MISTAKE_S) return home();
-  finish(seconds, by);
+  finish(seconds, byMotion);
+}
+
+// The phone rang. It was started and is not worth a number, but it stays in the log. Earlier rounds are still worth theirs.
+void App::cancel() {
+  if (elapsedMs() / 1000 >= uint32_t(BY_MISTAKE_S) && !roundsOf(habit()->id)) {
+    Habiton h = with(roundOf(0));
+    h.canceled = true;
+    queue_.push_back(h);
+    persist();
+    requestSync();
+  }
+  home();
 }
 
 void App::back() {
+  if (screen_ == Screen::Run) return cancel();
   if (screen_ == Screen::Ready || screen_ == Screen::Count || screen_ == Screen::Result || screen_ == Screen::Remind) home();
 }
 
@@ -209,7 +225,8 @@ void App::adjust(int steps) {
 
 void App::undo() {
   if (!undoUntil_ || (screen_ != Screen::Result && !(screen_ == Screen::List && counter()))) return;
-  queue_.erase(std::remove_if(queue_.begin(), queue_.end(), [&](const Session& s) { return s.id == last_.id; }), queue_.end());
+  queue_.erase(std::remove_if(queue_.begin(), queue_.end(), [&](const Habiton& h) { return h.id == lastId_; }), queue_.end());
+  open_ = before_;
   undoUntil_ = 0;
   persist();
   home();
@@ -217,7 +234,7 @@ void App::undo() {
 }
 
 void App::motion() {
-  if (screen_ == Screen::Run && habit()->stopOnMotion && elapsedMs() >= PUT_AWAY_MS) return stop("motion");
+  if (screen_ == Screen::Run && habit()->stopOnMotion && elapsedMs() >= PUT_AWAY_MS) return stop(true);
   if (busy() || !cfg_.revision) return;
   for (int i = 0; i < int(cfg_.habits.size()); i++) {
     if (cfg_.habits[size_t(i)].mode != Mode::Motion) continue;
@@ -225,43 +242,77 @@ void App::motion() {
     if (moved_ && now - moved_ < SWING_MS) return;
     moved_ = now ? now : 1;
     active_ = i;
-    return finish(1, "motion");
+    return finish(1, true);
   }
   if (screen_ == Screen::Sleep) wake();
 }
 
 uint32_t App::elapsedMs() const { return hal_.millis() - started_; }
 
-// Stored before anything else, so an empty battery cannot lose the set.
-void App::store(const Session& s) {
-  last_ = s;
-  queue_.push_back(s);
+Round App::roundOf(int value) const {
+  const Habit& h = *habit();
+  return {h.id, value, h.goalOfRound(), h.timed() ? startedAt_ : 0, hal_.unixTime()};
+}
+// The habiton with this round in it: a new one, or the one that was begun.
+Habiton App::with(const Round& r) const {
+  const Habit& h = *habit();
+  Habiton x;
+  for (auto& o : open_)
+    if (o.habitId == h.id) x = o;
+  if (!x.rounds) {
+    x.id = hal_.uuid();
+    x.habitId = h.id;
+    x.mode = h.mode;
+    x.unit = h.mode != Mode::Count || !h.unit.empty() ? h.unit : "times";
+    x.startedAt = r.startedAt;
+    x.planned = h.sets;
+    x.asked = r.target > 0;
+  }
+  x.rounds++;
+  if (!h.once()) x.amount += h.mode == Mode::Interval ? h.interval.worked(r.value) : r.value;
+  x.missed |= !r.counts();
+  x.endedAt = x.loggedAt = r.endedAt;
+  return x;
+}
+
+// Stored before anything else, so an empty battery cannot lose it.
+void App::store(const Habiton& h, const Round& r, bool byMotion) {
+  last_ = r;
+  lastId_ = h.id;
+  before_ = open_;
+  open_.erase(std::remove_if(open_.begin(), open_.end(), [&](const Habiton& x) { return x.id == h.id; }), open_.end());
+  (h.whole() ? queue_ : open_).push_back(h);
   persist();
   undoUntil_ = hal_.millis() + UNDO_MS;
   if (!undoUntil_) undoUntil_ = 1;
-  // Something to avoid is no reason to celebrate. Whoever ends a set by hand is looking at the puck already.
-  if (!habit()->goal.atMost) signal(s.counts() ? Signal::Done : Signal::Missed, s.endedBy == "motion" ? habit()->end : Signals{});
+  // Something to avoid is no reason to celebrate. Whoever stops by hand is looking at the puck already.
+  if (!habit()->goal.atMost) signal(r.counts() ? Signal::Done : Signal::Missed, byMotion ? habit()->end : Signals{});
   if (!counter()) return show(Screen::Result);
   active_ = -1;
   show(Screen::List);
 }
-void App::finish(int value, const char* endedBy) { store(sessionOf(value, endedBy)); }
-Session App::sessionOf(int value, const char* endedBy) const {
-  const Habit& h = *habit();
-  Session s;
-  s.id = hal_.uuid();
-  s.habitId = h.id;
-  s.endedBy = endedBy;
-  s.finishedAt = hal_.unixTime();
-  s.value = value;
-  s.target = h.goalOfSet();
-  s.mode = h.mode;
-  s.unit = h.unit;
-  return s;
+void App::finish(int value, bool byMotion) {
+  const Round r = roundOf(value);
+  store(with(r), r, byMotion);
+}
+
+// Nobody came back for the next round, so these were all.
+bool App::expire() {
+  const int64_t now = hal_.unixTime();
+  const size_t had = open_.size();
+  for (auto& h : open_)
+    if (now - h.endedAt > ROUNDS_S) queue_.push_back(h);
+  auto old = [&](const Habiton& h) { return now - h.endedAt > ROUNDS_S; };
+  open_.erase(std::remove_if(open_.begin(), open_.end(), old), open_.end());
+  before_.erase(std::remove_if(before_.begin(), before_.end(), old), before_.end());
+  if (open_.size() == had) return false;
+  persist();
+  version_++;
+  return true;
 }
 
 void App::timeUp() {
-  unanswered_ = {sessionOf(habit()->goalOfSet(), "target")};
+  unanswered_ = {with(roundOf(habit()->goalOfRound()))};
   persist();
   signal(Signal::Done, habit()->end);
   yes_ = true;
@@ -269,10 +320,11 @@ void App::timeUp() {
 }
 void App::answer(bool finished) {
   if (screen_ != Screen::Ask || unanswered_.empty()) return;
-  Session s = unanswered_[0];
+  Habiton h = unanswered_[0];
   unanswered_.clear();
-  s.finished = finished;
-  store(s);
+  h.missed |= !finished;
+  const int all = habit()->goalOfRound();
+  store(h, {h.habitId, all, all, h.startedAt, h.endedAt, finished});
 }
 
 // The user says what they want, the puck knows what it is capable of.
@@ -285,7 +337,7 @@ void App::signal(Signal s, Signals wanted) {
 void App::decide() {
   switch (screen_) {
     case Screen::Ask: return answer(yes_);
-    case Screen::Count: return finish(count_, "user");
+    case Screen::Count: return finish(count_);
     default: return home();
   }
 }
@@ -321,7 +373,7 @@ void App::tick() {
   if (screen_ == Screen::Run) {
     const Habit& h = *habit();
     if (h.mode == Mode::Stopwatch) return;
-    if (elapsedMs() >= uint32_t(h.goalOfSet()) * 1000) return timeUp();
+    if (elapsedMs() >= uint32_t(h.goalOfRound()) * 1000) return timeUp();
     if (h.mode == Mode::Interval && phase().number != phase_) {
       phase_ = phase().number;
       signal(Signal::Step, h.end);
@@ -332,6 +384,7 @@ void App::tick() {
   const bool free = screen_ == Screen::List || screen_ == Screen::Empty || screen_ == Screen::Remind || screen_ == Screen::Sleep;
   if (free && now - checked_ >= 1000) {
     checked_ = now;
+    if (expire()) requestSync();
     if (remind()) return;
   }
   if (screen_ != Screen::Sleep && now - idle_ > SLEEP_MS) return show(Screen::Sleep);

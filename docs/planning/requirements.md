@@ -18,7 +18,7 @@ HabitPuck is for all kinds of habits. It can handle strength training, but it is
 - it takes at most three touches from picking up the puck to starting a habiton,
 - ticking off a habit takes no more than three seconds from dark display to confirmation,
 - a new habit is created in the browser in under a minute,
-- setup from an empty container to the first finished set needs no terminal and no device: a virtual puck is enough,
+- setup from an empty container to the first habiton needs no terminal and no device: a virtual puck is enough,
 - someone new understands the puck without an explanation.
 
 ## Terms
@@ -29,7 +29,7 @@ HabitPuck is for all kinds of habits. It can handle strength training, but it is
 | Track, target, remind | The three parts of a habit. Only the first one is needed |
 | Habit to avoid | Something you want to do less often or not at all. You note it when it happens |
 | Virtual puck | The puck in the browser. Same software as on a device |
-| Habiton | One execution of a habit: one go, e.g. 15 minutes of reading, a whole interval timer, or all rounds in a row. What it consists of: [data contract](../../contract/data.md). In code and in the device API it is still called `session`, until the contract is built |
+| Habiton | One execution of a habit: one go, e.g. 15 minutes of reading, a whole interval timer, or all rounds in a row. What it consists of: [data contract](../../contract/data.md) |
 | Review | Looking back at your own log: levels, calendars, comparisons, the year. It shows patterns and never says what they mean. We do not call it insights |
 | Completion | A habiton that counts: finished, and not an attempt |
 | Goal | How often in which period, so that something counts as done |
@@ -66,12 +66,12 @@ What a habit is about decides icon and colour. How *track*, *target* and *remind
 | Alcohol at most once a month | habit to avoid, at most 1 × per month |
 
 - Days, weeks and months are calendar periods in the user's time zone. A day starts at midnight, a week on Monday.
-- Every set keeps the calendar day on which it was done, even if the time zone changes later.
+- Every habiton keeps the calendar day on which it was done, even if the time zone changes later.
 - A habiton only counts if the target was reached. 40 instead of 60 seconds is logged as an attempt.
 - Counted numbers do not add up over the day. One habiton has to reach the target.
 - A habit to avoid is never open and never done. It only counts how often it happened.
 - After a countdown or an interval timer the puck asks "Did you finish?". Only a yes counts.
-- Started habitons expire at midnight.
+- Rounds belong together as long as no more than an hour lies between them. What is there by then is one habiton, and an attempt if a round is missing.
 - A changed goal applies at once, also to the past. A habiton that counted stays counted ([E-70](decisions.md#e-70-habit-level-instead-of-streaks)).
 
 ## Tone
@@ -169,8 +169,8 @@ Reasons are in the [research repo](https://github.com/habitpuck/research/blob/ma
 | No. | Requirement | Rank |
 |---|---|---|
 | S-01 | The puck works fully without Wi-Fi or server. | Must |
-| S-02 | No set gets lost, not even if the battery dies right after ticking it off or at midnight. | Must |
-| S-03 | No set is counted twice. | Must |
+| S-02 | No habiton gets lost, not even if the battery dies right after ticking it off or at midnight. | Must |
+| S-03 | No habiton is counted twice. | Must |
 | S-04 | Sync happens after a habiton and on waking up. Otherwise Wi-Fi stays off. | Must |
 | S-05 | On waking up, the puck asks for a new configuration in the background and applies it. | Must |
 | S-06 | A habit that is on several pucks shows the same state on all of them after syncing. | Should |
@@ -207,7 +207,7 @@ Views, storage and the rules for numbers: [looking-back.md](looking-back.md).
 | A-01 | Outputs are modules and can be switched off one by one. | Must |
 | A-02 | MQTT with neutral topics that any program can read. | Must |
 | A-03 | Habits appear in Home Assistant by themselves, without YAML, and show their current state. | Must |
-| A-04 | Every finished set triggers an event for automations. | Must |
+| A-04 | Every habiton triggers an event for automations. | Must |
 | A-05 | The whole log is available as CSV and JSON at any time, also for programs such as Grafana. | Must |
 | A-06 | There is an example dashboard for Home Assistant to copy. | Should |
 | A-08 | Daily or monthly notes for Obsidian. | Later |

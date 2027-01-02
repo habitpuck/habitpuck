@@ -1,4 +1,4 @@
-// What is open and what is done: the numbers of the server plus the sets that it does not know yet.
+// What is open and what is done: the numbers of the server plus the habitons that it does not know yet.
 #include <algorithm>
 
 #include "app.h"
@@ -9,18 +9,18 @@ int App::clock() const {
   return utc ? int((utc + utcOffset(utc, cfg_.tz)) % 86400 / 60) : -1;
 }
 
-// Completions from the local queue, day by day. Sets that the server has counted as a rest take part.
-std::map<int64_t, int> App::queuedDays(const Habit& h, int& setsToday) const {
+// Completions from the local queue, day by day.
+std::map<int64_t, int> App::queuedDays(const Habit& h) const {
   std::map<int64_t, int> days;
-  for (auto& s : queue_)
-    if (s.habitId == h.id && s.counts()) days[dayNumber(localDate(s.finishedAt, cfg_.tz))]++;
-  for (auto& p : progress_)
-    if (p.id == h.id && p.setsToday) days[dayNumber(p.date)] += p.setsToday;
-  for (auto& [day, sets] : days) {
-    if (day == dayNumber(today())) setsToday = sets % h.sets;
-    sets /= h.sets;
-  }
+  for (auto& x : queue_)
+    if (x.habitId == h.id && x.counts()) days[dayNumber(localDate(x.endedAt, cfg_.tz))]++;
   return days;
+}
+// How many rounds of a habit are done that is not finished yet.
+int App::roundsOf(const std::string& id) const {
+  for (auto& x : open_)
+    if (x.habitId == id) return x.rounds;
+  return 0;
 }
 
 State App::state(const Habit& h) const {
@@ -34,8 +34,9 @@ State App::state(const Habit& h) const {
     last = p.last;
     if (dayNumber(p.start) == start) st.completions = p.completions;
   }
-  for (auto& [day, n] : queuedDays(h, st.setsToday)) {
-    if (!n || day > now) continue;
+  st.rounds = roundsOf(h.id);
+  for (auto& [day, n] : queuedDays(h)) {
+    if (day > now) continue;
     if (day >= start) st.completions += n;
     last = std::max(last, day);
   }

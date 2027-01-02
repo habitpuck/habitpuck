@@ -1,17 +1,20 @@
 // How far a habit is. Pure calculation, the database only delivers completions per day.
 import { addDays, periodStart, weekday } from './calendar.ts';
-import type { Goal, HabitInput } from './types.ts';
+import type { Goal, HabitInput, RawHabiton } from './types.ts';
 
 /** Completions per calendar day. */
 export type Days = Map<string, number>;
 
-/** Whether a set adds to the goal. The same rule as in the query in log.ts and in the firmware. */
-export const counts = (s: { value: number; target: number | null; finished?: boolean }) =>
-  s.finished !== false && (s.target === null || s.value >= s.target);
+type Result = Pick<RawHabiton, 'status' | 'onTarget'>;
+/** Whether a habiton adds to the goal. The same rule as in the query in log.ts and in the firmware. */
+export const counts = (h: Result) => h.status === 'finished' && h.onTarget !== false;
+/** Finished, but not long enough, not enough of it, or not all rounds. */
+export const isAttempt = (h: Result) => h.status === 'finished' && h.onTarget === false;
 
+/** Only ever a few days, a month at most. */
 function sum(days: Days, from: string, to: string): number {
   let n = 0;
-  for (const [day, count] of days) if (day >= from && day <= to) n += count;
+  for (let day = from; day <= to; day = addDays(day, 1)) n += days.get(day) ?? 0;
   return n;
 }
 
@@ -39,11 +42,6 @@ export interface Tally {
   done: Days;
   tried: Days;
 }
-/** Rounds belong together. Whoever did two of three has tried. */
-export function tallyOf(sets: { day: string; all: number; counted: number }[], rounds: number): Tally {
-  const done = new Map(sets.map((x) => [x.day, Math.floor(x.counted / rounds)]));
-  return { done, tried: new Map(sets.map((x) => [x.day, Math.max(done.get(x.day) ?? 0, Math.ceil(x.all / rounds))])) };
-}
 /** Whether somebody can try it and not get there. A glass of water is either drunk or not. */
 export const canFallShort = (h: Pick<HabitInput, 'goal' | 'target' | 'sets' | 'mode'>) =>
   !!h.goal && !h.goal.atMost && (h.target !== null || h.sets > 1 || h.mode === 'interval');
@@ -68,11 +66,11 @@ export function levelStart(goal: Goal | null, from: string, today: string): stri
 }
 
 /** What one day, week or month adds, from 0 to 1. It ends on that day. */
-function shareOf(days: Days, goal: Goal, end: string): number {
+export function shareOf(days: Days, goal: Goal, end: string): number {
   const done = sum(days, goal.every ? addDays(end, 1 - goal.every) : periodStart(end, goal.period), end);
   return goal.atMost ? +(done > goal.times) : Math.min(1, done / goal.times);
 }
-const isDue = (goal: Goal, day: string) => !goal.days || goal.days.includes(weekday(day));
+export const isDue = (goal: Goal, day: string) => !goal.days || goal.days.includes(weekday(day));
 function percentOf(shares: number[]): number {
   const mean = shares.reduce((a, b) => a + b, 0) / (shares.length || 1);
   // Almost all of it is not all of it.

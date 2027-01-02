@@ -2,8 +2,6 @@
 
 What leaves HabitPuck, and what it means. Every view in the web app and every other program starts from here. Agreed on 2027-01-02 ([E-73](../docs/planning/decisions.md#e-73-the-habiton-and-three-tables)). The shapes are in [data.yaml](data.yaml), and [examples/data/](examples/data/) has a few days that contain every case below.
 
-**Not built yet.** Until it is, the web app gives you what the [user guide](../docs/user/your-data.md) describes. It is the next step in [M3](../docs/planning/roadmap.md#m3-looking-back).
-
 ## Three tables
 
 | Table | One row is | Answers | Example |
@@ -14,7 +12,7 @@ What leaves HabitPuck, and what it means. Every view in the web app and every ot
 
 The first two are the truth. The third is a convenience, and anybody can calculate it from the other two. `web/tests/data.test.ts` does exactly that.
 
-They will be at `/api/data/v1/habitons`, `/api/data/v1/habits` and `/api/data/v1/progress`, each with `.json` or `.csv` at the end. `from` and `to` cut out some days.
+They are at `/api/data/v1/habitons`, `/api/data/v1/habits` and `/api/data/v1/progress`, each with `.json` or `.csv` at the end. `?from=2027-01-01&to=2027-01-31` cuts out some days, both included. Habitons come oldest first, and within a day those without a time come last. The web app uses the same addresses, so there is no second truth.
 
 ## Habitons
 
@@ -57,7 +55,7 @@ They will be at `/api/data/v1/habitons`, `/api/data/v1/habits` and `/api/data/v1
 
 1. **A habiton says what happened, not what it means.** It can be read on its own in ten years. Levels, months and comparisons are calculated.
 2. **No row means it did not happen.** Whoever forgot to log something adds it later. HabitPuck cannot tell the two apart.
-3. **One go is one habiton.** Three rounds of 60 seconds are one with 180, ten times 20 kg are one with 200 kg. Three times a day are three habitons.
+3. **One go is one habiton.** Three rounds of 60 seconds are one with 180, ten times 20 kg are one with 200 kg. Rounds belong together as long as no more than an hour lies between them. Three times a day are three habitons.
 4. **`onTarget` exists twice, and the two are not the same.** In a habiton: was this one long enough, was it all rounds? In progress: was it often enough? A single glass of water cannot be eight glasses, so there it is empty.
 5. **`onTarget` is about the plan, not about the feeling.** It was set on that day, with the target of that day, and nobody changes it but the user. The target itself is not kept. Whoever corrects an old habiton decides again.
 6. **Canceled is not an attempt.** It was started and not carried through. It counts for nothing and carries no numbers. What is taken back within five seconds never becomes a habiton.

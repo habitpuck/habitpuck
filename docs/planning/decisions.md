@@ -88,7 +88,7 @@
 **Decided, 2026-12-31.** After a first successful test run, the code moves to [github.com/habitpuck/habitpuck](https://github.com/habitpuck/habitpuck) as one fresh commit without the old history. Research and website have repos of their own. What has to happen before: [roadmap](roadmap.md#going-public).
 
 ## E-24 What we take from the research
-**Proposed, reminders decided in E-36.** We take the cue per habit, reminders at a time, support for the return after a miss, forgiving streaks, the week as a ring and the progress of the day. We leave out countdowns to a "finished" habit, stronger reminders after misses, points and penalties, and the claim that phones drain the mind. All reasons with sources: [research](https://github.com/habitpuck/research/blob/main/decisions.md).
+**Proposed, reminders decided in E-36, streaks replaced by [E-70](#e-70-habit-level-instead-of-streaks).** We take the cue per habit, reminders at a time, support for the return after a miss, the week as a ring and the progress of the day. Forgiving streaks were on this list, too. Now there are none at all. We leave out countdowns to a "finished" habit, stronger reminders after misses, points and penalties, and the claim that phones drain the mind. All reasons with sources: [research](https://github.com/habitpuck/research/blob/main/decisions.md).
 
 ## E-25 Streaks are optional
 **Replaced by [E-70](#e-70-habit-level-instead-of-streaks).** The plan was a setting with *off*, *pause* and *strict*. Now there are no streaks at all.
@@ -194,7 +194,7 @@ This reverses E-26, where you picked one of twelve kinds and the domain followed
 
 **Proposed:** a trigger may be another habit of yours. After "Read" the puck then offers "Floss" next. If it is anything else, the puck just shows the words, because it cannot know when breakfast is over.
 
-**Proposed:** "every few days" counts from the last time, not from a fixed calendar. A streak goes on as long as you are not later than that.
+**Proposed:** "every few days" counts from the last time, not from a fixed calendar. What that means for the habit level is in [looking-back.md](looking-back.md#habit-level). Until [E-70](#e-70-habit-level-instead-of-streaks) it decided whether a streak goes on.
 
 ## E-42 Several pucks
 **Decided, 2026-12-31.** One instance has as many pucks as you like, also without user management. Up to six virtual ones can live in one browser. All of them keep running, one is large and in use.
@@ -462,7 +462,7 @@ Large names, of pucks and of habits, are headlines. A pencil shows that they can
 
 Each page has an address behind the `#`. That makes the back button work, also out of a form, and what was typed there is gone then, as with **Cancel**.
 
-Every day is measured by the target it had then, as it is for streaks. Before the first target, any time is enough.
+Every day was measured by the target it had then. Taken back in [E-70](#e-70-habit-level-instead-of-streaks): the past is read with the habit of today.
 
 ## E-68 What we take from the community
 **Proposed, 2027-01-01.** Three discussions on Reddit were evaluated, the details are in the [research repo](https://github.com/habitpuck/research/blob/main/voices.md). Much of it is built already. New are:

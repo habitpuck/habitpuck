@@ -52,7 +52,7 @@ The first question serves tracking, the second the review, the third building an
 | Points, badges, leagues, comparing with friends | That is a verdict, only with confetti |
 | Tasks, notes, appointments | They need to be looked after. A habit needs a tap |
 | Import from other trackers, habits ticked off by other systems, one place for all your health data | HabitPuck is where your log begins. Data flows out of it, never in |
-| Medical product, or the promise that it works | Nobody has shown that a device builds better habits than an app, [and we say so](https://github.com/habitpuck/research/blob/main/devices.md) |
+| Medical product, or the promise that it works | Nobody has shown that a device builds better habits than an app, [and we say so](https://github.com/habitpuck/research/blob/main/evidence.md#physical-devices) |
 
 Each of them can be built *next to* HabitPuck. The data is there for it. Your own backup can of course be [brought back](user/installation.md#back-up-and-update), and habits can be shared as a file.
 

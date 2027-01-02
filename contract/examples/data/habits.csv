@@ -1,0 +1,17 @@
+habitId,habit,domain,kind,aim,trackMode,unit,goal,period,days,every,since,until
+smoking,Smoking,body,otherBody,break,check,,1,week,,,2026-12-28,
+dead-hang,Dead hang,body,strength,build,countdown,,3,week,,,2026-12-28,
+creative-writing,Creative writing,creative,write,build,count,words,1,day,,,2026-12-31,
+deep-squat,Deep squat,body,mobility,build,stopwatch,,1,day,,,2027-01-02,
+play-piano,Play piano,creative,music,track,stopwatch,,,,,,2027-01-01,
+drink-water,Drink water,body,nourish,build,check,,8,day,,,2027-01-01,
+migraine,Migraine,body,health,track,check,,,,,,2026-12-31,
+fridge-door,Fridge door,practical,home,track,motion,,,,,,2027-01-02,
+swearing,Swearing,other,other,break,check,,3,day,,,2027-01-01,
+floss,Floss,body,health,build,check,,1,day,,,2026-12-31,
+kettlebell,Kettlebell,body,strength,build,count,kg,2,week,,,2026-12-28,
+deep-work,Deep work,mind,focus,build,interval,,1,day,mon tue wed thu fri,,2026-12-31,
+walk,Walk,body,move,track,stopwatch,,,,,,2027-01-01,
+water-the-plants,Water the plants,practical,home,build,check,,1,day,,3,2026-12-29,
+ride-a-bike,Ride a bike,body,move,track,count,km,,,,,2027-01-02,
+read,Read,mind,learn,build,countdown,,1,day,,,2026-12-31,2027-01-01

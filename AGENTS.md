@@ -32,6 +32,7 @@ HabitPuck is a simple but powerful habit tracker for the home: a device with a t
 - The review, from the log to the year: [looking-back.md](docs/planning/looking-back.md)
 - Tests: [testing.md](docs/planning/testing.md)
 - Structure: [architecture.md](docs/planning/architecture.md) and [decisions.md](docs/planning/decisions.md). Only the last section of the first is about plans, everything before it exists
+- What a habiton consists of, and everything that leaves HabitPuck: [data contract](contract/data.md). It is meant to last, so change it only if the maintainer agrees, and add a case to the examples
 - Sync, USB or MQTT: [contract/](contract/README.md)
 - Anything touching the device: [hardware.md](docs/planning/hardware.md)
 - Habit level, reminders, wording: [evidence](https://github.com/habitpuck/research/blob/main/evidence.md) and [reasons](https://github.com/habitpuck/research/blob/main/decisions.md) in the research repo

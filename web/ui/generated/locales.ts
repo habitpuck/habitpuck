@@ -291,8 +291,8 @@ export const locales: Record<string, Partial<Record<Key, Text>>> = {
     "web.setup.virtualMore": "Start another virtual puck",
     "web.setup.virtualWaits": "It is switched on and waits to be added.",
     "web.setup.unsent": {
-      "one": "It was removed here, but still has {n} entry to hand in. Add it again to keep it.",
-      "other": "It was removed here, but still has {n} entries to hand in. Add it again to keep them."
+      "one": "It was removed here, but still has {n} habiton to hand in. Add it again to keep it.",
+      "other": "It was removed here, but still has {n} habitons to hand in. Add it again to keep them."
     },
     "web.setup.virtualFull": "No room for more. Remove one first.",
     "web.setup.real": "Real puck",
@@ -878,8 +878,8 @@ export const locales: Record<string, Partial<Record<Key, Text>>> = {
     "web.setup.virtualMore": "Weiteren virtuellen Puck starten",
     "web.setup.virtualWaits": "Er ist eingeschaltet und wartet darauf, hinzugefügt zu werden.",
     "web.setup.unsent": {
-      "one": "Er wurde hier entfernt, hat aber noch {n} Eintrag abzugeben. Füge ihn wieder hinzu, um ihn zu behalten.",
-      "other": "Er wurde hier entfernt, hat aber noch {n} Einträge abzugeben. Füge ihn wieder hinzu, um sie zu behalten."
+      "one": "Er wurde hier entfernt, hat aber noch {n} Habiton abzugeben. Füge ihn wieder hinzu, um es zu behalten.",
+      "other": "Er wurde hier entfernt, hat aber noch {n} Habitons abzugeben. Füge ihn wieder hinzu, um sie zu behalten."
     },
     "web.setup.virtualFull": "Kein Platz für weitere. Entferne zuerst einen.",
     "web.setup.real": "Echter Puck",

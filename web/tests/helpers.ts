@@ -15,14 +15,18 @@ const ajv = new Ajv2020({ strict: false });
 formats.default(ajv);
 export const contract = parse(read('contract/openapi.yaml'));
 ajv.addSchema(contract, 'api');
+/** What leaves HabitPuck, and not what its parts tell each other. */
+export const dataContract = parse(read('contract/data.yaml'));
+ajv.addSchema(dataContract, 'data');
+const shapeOf = (name: string) => ajv.getSchema(name in dataContract.$defs ? `data#/$defs/${name}` : `api#/components/schemas/${name}`);
 /** Fails with a reason if the data does not have the shape that the contract promises. */
 export function matches(schema: string, data: unknown) {
-  const validate = ajv.getSchema(`api#/components/schemas/${schema}`);
+  const validate = shapeOf(schema);
   assert.ok(validate, `the contract has no ${schema}`);
   assert.ok(validate(data), `${schema}: ${ajv.errorsText(validate.errors)}`);
 }
 export function refuses(schema: string, data: unknown) {
-  assert.equal(ajv.getSchema(`api#/components/schemas/${schema}`)?.(data), false, `${schema} should refuse ${JSON.stringify(data)}`);
+  assert.equal(shapeOf(schema)?.(data), false, `${schema} should refuse ${JSON.stringify(data)}`);
 }
 
 export { USER };

@@ -1,0 +1,46 @@
+habitId,habit,domain,kind,aim,period,start,done,attempts,goal,onTarget,duration,count,unit
+smoking,Smoking,body,otherBody,break,week,2026-12-28,2,0,1,0,,,
+dead-hang,Dead hang,body,strength,build,week,2026-12-28,1,2,3,,343,,
+creative-writing,Creative writing,creative,write,build,day,2026-12-31,0,0,1,0,,0,words
+creative-writing,Creative writing,creative,write,build,day,2027-01-01,1,0,1,1,,1000,words
+creative-writing,Creative writing,creative,write,build,day,2027-01-02,0,1,1,0,,480,words
+creative-writing,Creative writing,creative,write,build,day,2027-01-03,0,0,1,,,0,words
+deep-squat,Deep squat,body,mobility,build,day,2027-01-02,0,0,1,0,0,,
+deep-squat,Deep squat,body,mobility,build,day,2027-01-03,0,0,1,,0,,
+play-piano,Play piano,creative,music,track,day,2027-01-01,0,0,,,0,,
+play-piano,Play piano,creative,music,track,day,2027-01-02,1,0,,,720,,
+play-piano,Play piano,creative,music,track,day,2027-01-03,0,0,,,0,,
+drink-water,Drink water,body,nourish,build,day,2027-01-01,8,0,8,1,,,
+drink-water,Drink water,body,nourish,build,day,2027-01-02,6,0,8,0,,,
+drink-water,Drink water,body,nourish,build,day,2027-01-03,0,0,8,,,,
+migraine,Migraine,body,health,track,day,2026-12-31,1,0,,,,,
+migraine,Migraine,body,health,track,day,2027-01-01,0,0,,,,,
+migraine,Migraine,body,health,track,day,2027-01-02,0,0,,,,,
+migraine,Migraine,body,health,track,day,2027-01-03,0,0,,,,,
+fridge-door,Fridge door,practical,home,track,day,2027-01-02,2,0,,,,,
+fridge-door,Fridge door,practical,home,track,day,2027-01-03,0,0,,,,,
+swearing,Swearing,other,other,break,day,2027-01-01,2,0,3,1,,,
+swearing,Swearing,other,other,break,day,2027-01-02,1,0,3,1,,,
+swearing,Swearing,other,other,break,day,2027-01-03,0,0,3,,,,
+floss,Floss,body,health,build,day,2026-12-31,1,0,1,1,,,
+floss,Floss,body,health,build,day,2027-01-01,1,0,1,1,,,
+floss,Floss,body,health,build,day,2027-01-02,0,0,1,0,,,
+floss,Floss,body,health,build,day,2027-01-03,0,0,1,,,,
+kettlebell,Kettlebell,body,strength,build,week,2026-12-28,1,0,2,,,200,kg
+deep-work,Deep work,mind,focus,build,day,2026-12-31,1,0,1,1,3000,,
+deep-work,Deep work,mind,focus,build,day,2027-01-01,0,0,1,0,0,,
+deep-work,Deep work,mind,focus,build,day,2027-01-02,0,0,,,0,,
+deep-work,Deep work,mind,focus,build,day,2027-01-03,0,0,,,0,,
+walk,Walk,body,move,track,day,2027-01-01,1,0,,,1500,,
+walk,Walk,body,move,track,day,2027-01-02,0,0,,,0,,
+walk,Walk,body,move,track,day,2027-01-03,0,0,,,0,,
+water-the-plants,Water the plants,practical,home,build,day,2026-12-29,0,0,1,0,,,
+water-the-plants,Water the plants,practical,home,build,day,2026-12-30,0,0,1,0,,,
+water-the-plants,Water the plants,practical,home,build,day,2026-12-31,0,0,1,0,,,
+water-the-plants,Water the plants,practical,home,build,day,2027-01-01,0,0,1,0,,,
+water-the-plants,Water the plants,practical,home,build,day,2027-01-02,1,0,1,1,,,
+water-the-plants,Water the plants,practical,home,build,day,2027-01-03,0,0,1,1,,,
+ride-a-bike,Ride a bike,body,move,track,day,2027-01-02,1,0,,,,5.2,km
+ride-a-bike,Ride a bike,body,move,track,day,2027-01-03,0,0,,,,0,km
+read,Read,mind,learn,build,day,2026-12-31,0,0,1,0,0,,
+read,Read,mind,learn,build,day,2027-01-01,1,0,1,1,900,,

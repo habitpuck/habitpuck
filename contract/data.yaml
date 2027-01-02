@@ -1,0 +1,221 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: HabitPuck data
+description: |
+  The three tables that leave HabitPuck. Each is flat: one thing per row, one
+  type per column. What is unknown or does not apply is null, no field is ever
+  missing. Rules, cases and the reasons are in data.md.
+$defs:
+  Habiton:
+    type: object
+    description: One execution of a habit, wanted or not
+    required: [id, habitId, habit, domain, kind, aim, trackMode, day, startedAt, endedAt, loggedAt, duration, count, unit, onTarget, status, source, puck, changedAt]
+    properties:
+      id:
+        type: string
+        format: uuid
+        description: Never changes, not even if the habiton is corrected
+      habitId: { $ref: "#/$defs/HabitId" }
+      habit: { $ref: "#/$defs/HabitName" }
+      domain: { $ref: "#/$defs/Domain" }
+      kind: { $ref: "#/$defs/Kind" }
+      aim: { $ref: "#/$defs/Aim" }
+      trackMode: { $ref: "#/$defs/TrackMode" }
+      day:
+        type: string
+        format: date
+        description: The day it belongs to. Always known, and always the date of endedAt if there is one.
+      startedAt:
+        type: [string, "null"]
+        format: date-time
+        description: When somebody pressed start. Null if nobody did, or nobody remembers.
+      endedAt:
+        type: [string, "null"]
+        format: date-time
+        description: When it was over, for a tap the moment itself. Null if it was added later and nobody remembers the time.
+      loggedAt:
+        type: string
+        format: date-time
+        description: When somebody told a puck or the web app. Not when the puck handed it in.
+      duration:
+        type: [integer, "null"]
+        minimum: 1
+        description: Seconds, without breaks. The sum of all rounds.
+      count:
+        type: [number, "null"]
+        exclusiveMinimum: 0
+        description: How many, in the unit next to it. All rounds together, and decimals are fine.
+      unit:
+        type: [string, "null"]
+        minLength: 1
+        maxLength: 20
+        description: What count means. It stays what it was, even if the habit counts something else one day.
+      onTarget:
+        type: [boolean, "null"]
+        description: |
+          Whether this one execution was what the habit asked for on that day:
+          long enough, enough of it, all rounds. False is an attempt. Null if
+          nothing was asked for, and for everything that is only ticked off. It
+          says nothing about how often, that is in progress.
+      status:
+        type: string
+        enum: [finished, canceled]
+        description: Canceled means started and not carried through. It counts for nothing, but it stays in the log.
+      source:
+        type: string
+        enum: [puck, web]
+      puck:
+        type: [string, "null"]
+        description: The name of the puck today. Null if it was not a puck, or the puck is gone.
+      changedAt:
+        type: [string, "null"]
+        format: date-time
+        description: When somebody corrected it in the web app for the last time. What it said before is not kept.
+    allOf:
+      - if:
+          properties: { trackMode: { enum: [check, motion] } }
+        then:
+          description: A tap is a tap. It has a moment, and nothing else to measure.
+          properties:
+            startedAt: { type: "null" }
+            duration: { type: "null" }
+            count: { type: "null" }
+            onTarget: { type: "null" }
+      - if:
+          properties: { trackMode: { enum: [countdown, stopwatch, interval] } }
+        then:
+          properties:
+            count: { type: "null" }
+      - if:
+          properties: { count: { type: "null" } }
+        then:
+          properties: { unit: { type: "null" } }
+        else:
+          properties: { unit: { type: string } }
+      - if:
+          properties: { status: { const: canceled } }
+        then:
+          description: No numbers, so that nobody adds them up by mistake. Start and end are still there.
+          properties:
+            duration: { type: "null" }
+            count: { type: "null" }
+            onTarget: { type: "null" }
+      - if:
+          properties: { source: { const: web } }
+        then:
+          properties: { puck: { type: "null" } }
+  HabitOfToday:
+    type: object
+    description: What a habit is today. It changes when the habit does.
+    required: [habitId, habit, domain, kind, aim, trackMode, unit, goal, period, days, every, since, until]
+    properties:
+      habitId: { $ref: "#/$defs/HabitId" }
+      habit: { $ref: "#/$defs/HabitName" }
+      domain: { $ref: "#/$defs/Domain" }
+      kind: { $ref: "#/$defs/Kind" }
+      aim: { $ref: "#/$defs/Aim" }
+      trackMode: { $ref: "#/$defs/TrackMode" }
+      unit:
+        type: [string, "null"]
+        description: What is being counted, null if nothing is
+      goal:
+        type: [integer, "null"]
+        minimum: 0
+        description: How often per period. With break the limit, and 0 means never. Null if there is none.
+      period:
+        type: [string, "null"]
+        enum: [day, week, month, null]
+        description: Weeks start on Monday
+      days:
+        type: [string, "null"]
+        pattern: "^(mon|tue|wed|thu|fri|sat|sun)( (mon|tue|wed|thu|fri|sat|sun))*$"
+        description: The only days on which it is due, e.g. "mon tue wed". Null for no such days.
+      every:
+        type: [integer, "null"]
+        minimum: 2
+        description: Due again this many days after the last time
+      since:
+        type: string
+        format: date
+        description: The first day that matters, when the habit was made, or its first habiton if that is earlier
+      until:
+        type: [string, "null"]
+        format: date
+        description: The day it went to the archive, null while it is in use
+    allOf:
+      - if:
+          properties: { goal: { type: "null" } }
+        then:
+          properties:
+            aim: { const: track }
+            period: { type: "null" }
+            days: { type: "null" }
+            every: { type: "null" }
+        else:
+          properties:
+            aim: { enum: [build, break] }
+            period: { type: string }
+  Progress:
+    type: object
+    description: |
+      One row per habit and day, or per week or month if that is how its goal is
+      meant. Calculated from the other two whenever somebody asks, never stored.
+    required: [habitId, habit, domain, kind, aim, period, start, done, attempts, goal, onTarget, duration, count, unit]
+    properties:
+      habitId: { $ref: "#/$defs/HabitId" }
+      habit: { $ref: "#/$defs/HabitName" }
+      domain: { $ref: "#/$defs/Domain" }
+      kind: { $ref: "#/$defs/Kind" }
+      aim: { $ref: "#/$defs/Aim" }
+      period:
+        type: string
+        enum: [day, week, month]
+        description: How long this row lasts. A day if there is no goal.
+      start:
+        type: string
+        format: date
+        description: Its first day
+      done:
+        type: integer
+        minimum: 0
+        description: How many habitons count, finished and not an attempt. 0 if nothing happened, the row is there anyway.
+      attempts:
+        type: integer
+        minimum: 0
+        description: How many habitons were finished, but not on target
+      goal:
+        type: [integer, "null"]
+        minimum: 0
+        description: The goal of today, also for the past. Null if nothing was due.
+      onTarget:
+        type: [boolean, "null"]
+        description: |
+          Whether the goal was reached or, with break, the limit was kept. Null
+          if nothing was due, and as long as the period is still running and can
+          go either way.
+      duration:
+        type: [integer, "null"]
+        minimum: 0
+        description: Seconds of everything finished, attempts too. Null if the habit has no clock.
+      count:
+        type: [number, "null"]
+        minimum: 0
+        description: The sum of everything finished in the unit of today, attempts too. Null if the habit counts nothing.
+      unit: { type: [string, "null"] }
+  HabitId:
+    type: string
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    description: Never changes, not even if the habit gets a new name
+  HabitName: { type: string, minLength: 1, description: The name of today }
+  Domain:
+    type: string
+    enum: [body, mind, emotion, social, practical, creative, other]
+    description: The domain of today. If a habit moves, its past moves along.
+  Kind: { type: string, description: The kind of today. All of them are in openapi.yaml under HabitDefinition. }
+  Aim:
+    type: string
+    enum: [track, build, break]
+    description: What somebody wants with it today. Track is only knowing, without a goal.
+  TrackMode:
+    type: string
+    enum: [check, countdown, stopwatch, count, interval, motion]
+    description: How it was tracked. Stays what it was, even if the habit changes.

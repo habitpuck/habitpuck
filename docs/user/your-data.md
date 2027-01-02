@@ -103,7 +103,7 @@ sqlite3 copy.db "SELECT local_day, count(*) FROM sessions GROUP BY local_day ORD
 
 ## What you can rely on
 
-- **CSV, and the JSON of the log:** existing fields keep their name and meaning, new ones may be added. From M3 on, the [contract](../../contract/README.md) guarantees that.
+- **CSV, and the JSON of the log:** they will change once more, and then stay. What is coming is agreed in the [data contract](../../contract/data.md): three tables that other programs can work with right away. It is the next thing we build. If you can wait, wait.
 - **`/api/state` and the tables of the database** belong to the web app. They can change with any version. If you build on them, pin the version of the image.
 - **Only these addresses are meant for reading.** Others under `/api/` change something, and there is no login that would stop you.
 - **Scripts on other web pages cannot read them.** Browsers block that, and we leave it that way, because there is no login.

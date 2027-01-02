@@ -113,7 +113,7 @@ test('a removed puck that still has something to hand in waits to be added again
   const { pucks } = await (await page.request.get(`${server}/api/state`)).json();
   await page.request.delete(`${server}/api/pucks/${pucks[0].id}`);
   await page.reload();
-  await expect(page.getByText('still has 1 entry to hand in')).toBeVisible();
+  await expect(page.getByText('still has 1 habiton to hand in')).toBeVisible();
   await app.button('Add this puck').click();
   await expect(app.row('Floss')).toContainText('Done today', { timeout: 15_000 });
 });

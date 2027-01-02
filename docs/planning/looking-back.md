@@ -4,6 +4,8 @@ How finished habits are stored, and what the web app will make of them. Decided 
 
 ## How it is stored
 
+This is how it works today. What comes next is agreed in the [data contract](../../contract/data.md): start and end, all rounds as one habiton, and whether it was on target instead of the target itself ([E-73](decisions.md#e-73-the-habiton-and-three-tables)).
+
 **One row per finished set, in SQLite.** That is a database that reads like a spreadsheet. The table and the calendar are two views of the same rows, not two ways to store them.
 
 | Column | Example | Why |

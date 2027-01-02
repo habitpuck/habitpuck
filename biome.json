@@ -15,6 +15,7 @@
       "!web/ui/public",
       "!locales",
       "!library",
+      "!contract/examples/data",
       "!design/tokens.json",
       "!**/package-lock.json",
       "!**/*.svg"

@@ -60,7 +60,7 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 
 - [x] Habit level from 0 to 100%, in the list and on the page of a habit, with attempts as an option, in place of streaks (R-16, R-17, [E-70](decisions.md#e-70-habit-level-instead-of-streaks))
 - [x] The whole log as CSV and JSON, in the web app and for programs (A-05)
-- [ ] Their fields described in the contract, with a test that keeps them stable (A-10)
+- [x] Their fields agreed in the [data contract](../../contract/data.md), with examples and tests for very different habits ([E-73](decisions.md#e-73-the-habiton-and-three-tables))
 
 **The views:**
 
@@ -73,6 +73,8 @@ Every milestone ends with something you can try. M1 to M3, M7 and M8 need no har
 
 Next, in this order:
 
+- [ ] The data contract in the code (A-10, R-09): habitons instead of sessions in database, device API and firmware, all rounds as one, start and end, canceled, and since when there is a habit. Then the three tables as CSV and JSON
+- [ ] The three tables as an Excel file (A-11)
 - [ ] Table: sort, filter, correct, add (R-01, K-05). A day in a calendar opens its entries (R-15)
 - [ ] Habits to avoid: days without, longest time without, months within the limit (R-11). Breaking a habit is a goal like building one, and has the least to look at so far
 - [ ] Calendar of all habits: month and year (R-02)

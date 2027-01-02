@@ -76,7 +76,7 @@
 **Decided, 2026-12-31.** The list is empty at the start. What you can pick from a library is described in E-37.
 
 ## E-20 Target missed means not done
-**Decided, 2026-12-31.** 40 seconds do not count when 60 are asked for. The attempt is still in the log, because it shows progress. Every set remembers the target that applied at the time.
+**Decided, 2026-12-31.** 40 seconds do not count when 60 are asked for. The attempt is still in the log, because it shows progress. Every set remembers the target that applied at the time. Changed by [E-73](#e-73-the-habiton-and-three-tables): it remembers whether the target was reached, not what it was.
 
 ## E-21 One design library for web and puck
 **Decided, 2026-12-31.** Colours, fonts and icons live once in `design/` and are generated for both sides. Icons are combined: kind of habit plus mode. There is no icon per habit.
@@ -545,3 +545,25 @@ The StopWatch is what the mission describes: one finished thing with battery, ca
 - Up to three other habits, as small marks below each day. Each has a place, a shape and a colour of its own, because the colours of the domains repeat too often.
 - Next to them a sentence that can be checked by counting: "Coffee on 94% of the days with Creative writing, and on 54% of the others". Only from five days on either side, and with the note that this is not a cause.
 - A year begins with the month of the first entry. A week belongs to the month in which it ends.
+
+## E-73 The habiton, and three tables
+**Decided, 2027-01-02.** One execution of a habit is called a **habiton**: what the photon is to light, the habiton is to a habit. It fits a dead hang, a glass of water and a cigarette alike. What it consists of is fixed before anything else is built on it, because the log has to outlive every version of the app. The result is the [data contract](../../contract/data.md), with very different cases as examples and tests.
+
+- **Three flat tables:** habitons (what happened), habits (what is it), progress (how did it go). The third is calculated from the other two.
+- **Duration and number are two columns,** so 1000 words in 45 minutes fit into one row.
+- **Not the target, but whether it was reached.** It was 500 words once and 1000 later, and both times it was done. The price: nobody sees afterwards how high it was.
+- **How often is not a matter of a single habiton.** Eight glasses a day are an answer of the day, so it is in progress. Marking the eighth glass would be wrong as soon as one is added later.
+- **Rounds are one habiton.** Three times 60 seconds are 180. Until now every round was a row of its own, and they could be spread over the day. Whoever wants that does it three times a day.
+- **Canceled is a state of its own,** neither done nor an attempt.
+- **Domain, kind and aim are in every row,** as they are today. It makes the files larger and every question simpler.
+- **No row means it did not happen.** Forgetting to log is up to the user, and can be made up for in the browser.
+- **A correction overwrites.** There is a date of the last change, but no history.
+
+**Not taken over:** weights, notes, how it felt, or why somebody stopped. Each could become a column of its own later.
+
+**Proposed:**
+
+- `since` in the table of habits is the first day that matters, so that *not done* and *did not exist yet* differ. HabitPuck does not store so far when a habit was made.
+- Progress also carries attempts and the sums of duration and number. Otherwise the days without would have to be added by hand before anything can be compared.
+- A period that is still running has no verdict until it is decided, as with the habit level.
+- An Excel file with the three tables (A-11). Where Excel expects a semicolon, a CSV opens as a single column, and 5.2 is not a number.

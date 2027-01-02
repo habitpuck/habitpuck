@@ -29,9 +29,9 @@ HabitPuck is for all kinds of habits. It can handle strength training, but it is
 | Track, target, remind | The three parts of a habit. Only the first one is needed |
 | Habit to avoid | Something you want to do less often or not at all. You note it when it happens |
 | Virtual puck | The puck in the browser. Same software as on a device |
-| Habiton | One execution of a habit: one go, e.g. 15 minutes of reading or a whole interval timer. In the log and in code: `session`, in the API: `set`. Several in a row are called rounds in the interface |
+| Habiton | One execution of a habit: one go, e.g. 15 minutes of reading, a whole interval timer, or all rounds in a row. What it consists of: [data contract](../../contract/data.md). In code and in the device API it is still called `session`, until the contract is built |
 | Review | Looking back at your own log: levels, calendars, comparisons, the year. It shows patterns and never says what they mean. We do not call it insights |
-| Completion | All rounds of a habit on one day, usually just one |
+| Completion | A habiton that counts: finished, and not an attempt |
 | Goal | How often in which period, so that something counts as done |
 | Attempt | A habiton that did not reach its target, was answered with no, or rounds that are not complete. Always recorded |
 | Habit level | How much of a habit it is, from 0 to 100%: what was done, divided by what was due. For a habit to avoid, how much of the time it went over the limit |
@@ -189,7 +189,7 @@ Views, storage and the rules for numbers: [looking-back.md](looking-back.md).
 | R-06 | Patterns such as best month, best weekday and records, as soon as there is enough data. | Must |
 | R-07 | A review of the finished calendar year to leaf through. Its pages can be saved as pictures. | Must |
 | R-08 | Everything is calculated from the log. A correction changes every view at once. | Must |
-| R-09 | Every set keeps the unit and target it was done with, whatever happens to the habit later. | Must |
+| R-09 | Every habiton keeps its unit and whether it was on target, whatever happens to the habit later. | Must |
 | R-10 | Days off, e.g. holidays or illness, neither count nor break anything. | Should, proposed |
 | R-11 | Habits to avoid have views of their own: days without, longest time without, periods within the limit. | Must |
 | R-13 | The rhythm you wanted next to the one you have: "every 3 days, really every 4". | Should, proposed |
@@ -212,7 +212,8 @@ Views, storage and the rules for numbers: [looking-back.md](looking-back.md).
 | A-06 | There is an example dashboard for Home Assistant to copy. | Should |
 | A-08 | Daily or monthly notes for Obsidian. | Later |
 | A-09 | Minutes and exercise for Apple Health. | Later |
-| A-10 | The fields of CSV and JSON are described in the contract and stay stable. | Must |
+| A-10 | The fields of CSV and JSON are described in the [contract](../../contract/data.md) and stay stable. Three flat tables: habitons, habits, progress. | Must |
+| A-11 | The three tables as one Excel file, with real dates and numbers in every language. | Should, proposed |
 
 ### Design
 
